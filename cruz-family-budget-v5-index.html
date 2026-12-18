@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Network rule: the ONLY host this app may talk to is the family's Supabase project (connect-src *.supabase.co). No other network calls, no analytics, no bank connection. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; manifest-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2f8f4e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cruz Budget">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cruz Family Budget</title>
+<style>
+:root{
+  --green:#2f8f4e; --green2:#257a41; --greenbg:#e8f5ec; --blue:#1a73c9; --bluebg:#eaf2fc;
+  --bg:#f3f5f4; --card:#fff; --ink:#1d2430; --muted:#6b7380; --line:#e3e7e5;
+  --red:#d0342c; --redbg:#fdeceb; --amber:#b7791f; --amberbg:#fff6e0; --track:#e6eae8;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.35}
+body{padding-bottom:calc(70px + var(--safe-b))}
+button,input,select,textarea{font:inherit;color:inherit}
+/* Header */
+header.app{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;padding:calc(8px + var(--safe-t)) 12px 8px}
+header.app[hidden]{display:none}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mbtn{background:none;border:0;color:#fff;font-size:19px;font-weight:700;padding:4px 2px}
+.hicon{background:rgba(255,255,255,.16);border:0;color:#fff;width:38px;height:38px;border-radius:50%;font-size:18px;margin-left:6px}
+.seg3{display:flex;background:rgba(0,0,0,.18);border-radius:10px;padding:3px;margin-top:8px}
+.seg3[hidden]{display:none}
+.seg3 button{flex:1;border:0;background:none;color:#fff;padding:7px 4px;border-radius:8px;font-size:14px;font-weight:600;opacity:.85}
+.seg3 button.on{background:#fff;color:var(--green2);opacity:1}
+.hstat{font-size:11.5px;opacity:.9;margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.banner{margin:0 0 10px;padding:10px 14px;border-radius:12px;font-weight:700;text-align:center;background:var(--greenbg);color:var(--green2)}
+.banner.over{background:var(--redbg);color:var(--red)}
+.banner.zero{background:var(--bluebg);color:var(--blue)}
+main{max-width:640px;margin:0 auto;padding:12px 12px 24px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b)}
+nav.tabs[hidden]{display:none}
+nav.tabs button{flex:1;border:0;background:none;padding:8px 2px 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav.tabs button .ic{font-size:19px;line-height:1}
+nav.tabs button.on{color:var(--green);font-weight:700}
+nav.tabs .badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:0 5px}
+/* Cards & basics */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.right{text-align:right}
+.over{color:var(--red)!important}
+.good{color:var(--green2)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{background:#fff;border-color:var(--red);color:var(--red)}
+.btn.sm{padding:5px 9px;font-size:13px;border-radius:8px}
+.btn.block{width:100%;margin-top:8px}
+.btn.link{border:0;background:none;color:var(--blue);padding:6px 0;font-weight:600}
+.btn:disabled{opacity:.45}
+.pill{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:800;letter-spacing:.3px;background:var(--track);color:var(--ink);vertical-align:middle}
+.pill.pend{background:var(--amberbg);color:var(--amber)}
+.pill.match{background:var(--greenbg);color:var(--green2)}
+.pill.posted{background:var(--bluebg);color:var(--blue)}
+.pill.need{background:var(--redbg);color:var(--red)}
+.pill.focus{background:#fff1d6;color:#9a6200}
+.pill.paid{background:var(--greenbg);color:var(--green2)}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}
+/* Budget groups */
+.grp{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.grp-h{display:flex;justify-content:space-between;align-items:center;padding:11px 14px 6px;cursor:pointer}
+.grp-h b{font-size:16px}
+.grp-h .colh{font-size:12px;color:var(--muted);font-weight:600}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 14px;border-top:1px solid #f0f2f1;cursor:pointer}
+.line .lname{font-weight:500}
+.line .lval{min-width:96px;text-align:right}
+.pin{width:104px;text-align:right;border:1px solid transparent;background:var(--bluebg);color:var(--blue);font-weight:700;border-radius:8px;padding:6px 8px;font-size:15px}
+.pin:focus{outline:none;border-color:var(--blue);background:#fff}
+.lbar{flex:1 1 100%;height:5px;background:var(--track);border-radius:3px;overflow:hidden}
+.lbar i{display:block;height:100%;background:var(--green);border-radius:3px}
+.lbar i.over{background:var(--red)}
+.grp-f{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 10px;border-top:1px solid #f0f2f1}
+.super{border:2px solid var(--line);border-radius:16px;padding:2px 8px 8px;margin:14px 0;background:#fafbfa}
+.super-h{display:flex;justify-content:space-between;align-items:center;padding:10px 6px 2px;font-weight:800;font-size:17px}
+.addgrp{width:100%;margin-top:6px;border-style:dashed;color:var(--blue)}
+/* Today */
+.greet{font-size:22px;font-weight:800;margin:6px 2px 2px}
+.headline{font-size:28px;font-weight:800;margin:4px 0}
+.stack{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--track);margin:10px 0}
+.stack i{display:block;height:100%}
+.legend{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.legend:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+/* Transactions */
+.txtop{display:flex;gap:8px;align-items:center}
+.txtop input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+.plus{width:44px;height:44px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:26px;line-height:1}
+.txrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f0f2f1;cursor:pointer}
+.txrow:last-child{border-bottom:0}
+.txrow .amt{font-weight:700}
+.txrow .amt.inc{color:var(--green2)}
+.sec-h{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:16px 4px 4px}
+.switch{display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 2px}
+.switch input{width:20px;height:20px;accent-color:var(--green)}
+.undo{display:flex;align-items:center;justify-content:space-between;background:#263238;color:#fff;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
+.undo button{background:none;border:0;color:#8fd3a5;font-weight:800}
+/* Insights / bars */
+.tabs2{display:flex;gap:6px;overflow-x:auto;margin:4px 0 8px}
+.tabs2 button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+.tabs2 button.on{background:var(--green);border-color:var(--green);color:#fff}
+.bar{margin:10px 0}
+.bar .track{height:12px;background:var(--track);border-radius:6px;overflow:hidden;margin:4px 0 2px}
+.bar .fill{height:100%;background:var(--green);border-radius:6px}
+.bar .fill.alt{background:var(--blue)}
+.bar .fill.over{background:var(--red)}
+/* Accounts */
+.bal{font-size:34px;font-weight:800;margin:4px 0}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{text-align:right;font-weight:600}
+/* Setup */
+.setup h2{font-size:22px;color:var(--ink);text-transform:none;letter-spacing:0}
+.choice{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.choice b{display:block;font-size:16px;color:var(--green2)}
+.setrow{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.setrow:last-child{border-bottom:0}
+/* Sheet (modal) */
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(10,20,35,.45);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+.sheet{background:#fff;width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--safe-b));max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 10px}
+.sheet p{margin:6px 0 10px}
+.fld{display:block;margin:10px 0}
+.fld>span{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.fld input[type=text],.fld input[type=email],.fld input[type=date],.fld select,.fld textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;min-height:46px}
+.fld textarea{min-height:70px;resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:600}
+.chk input{width:22px;height:22px;accent-color:var(--green)}
+.sheet-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.sheet-actions .btn{flex:1 1 30%;padding:12px}
+.splitrow{display:flex;gap:6px;align-items:center;margin:6px 0}
+.splitrow select{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.splitrow input{width:96px;padding:9px;border:1px solid var(--line);border-radius:8px;text-align:right}
+.pick{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.pick input{width:20px;height:20px;accent-color:var(--green)}
+/* Lock screen */
+#lock{position:fixed;inset:0;z-index:100;background:var(--green2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(20px + var(--safe-t)) 20px calc(20px + var(--safe-b));overflow:auto;-webkit-user-select:none;user-select:none}
+#lock[hidden]{display:none}
+#lock .lk-title{font-size:20px;font-weight:700;margin:0 0 6px;text-align:center}
+#lock .lk-sub{font-size:14px;opacity:.85;text-align:center;max-width:320px;min-height:19px}
+#lock .dots{display:flex;gap:14px;margin:22px 0 10px;height:18px}
+#lock .dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.75)}
+#lock .dot.on{background:#fff;border-color:#fff}
+#lock .dot.opt{border-style:dashed;opacity:.55}
+#lock .lk-err{color:#ffd0d0;font-size:14px;min-height:20px;text-align:center;margin-bottom:6px}
+#lock .keys{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;margin-top:6px}
+#lock .key{width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:28px;font-weight:500}
+#lock .key:active{background:rgba(255,255,255,.3)}
+#lock .key.txt{background:none;font-size:15px;font-weight:600}
+#lock .key:disabled{opacity:.3}
+#lock .lk-next{margin-top:18px;min-width:200px;padding:12px;border-radius:12px;border:0;background:#fff;color:var(--green2);font-weight:700;font-size:16px}
+#lock .lk-next:disabled{opacity:.35}
+#lock .lk-links{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#lock .lk-link{background:none;border:0;color:#fff;opacity:.85;text-decoration:underline;font-size:14px;padding:6px}
+#lock .wipe{background:#fff;color:var(--ink);border-radius:16px;padding:18px;max-width:380px;width:100%}
+#lock .wipe h3{margin:0 0 8px;color:var(--red)}
+#lock .wipe p{font-size:14px;margin:8px 0}
+#lock .wipe input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;text-transform:uppercase}
+#lock .shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+/* Receipts */
+.preview{display:block;width:100%;max-height:52vh;object-fit:contain;background:#f1f3f2;border-radius:12px;border:1px solid var(--line)}
+.preview.small{max-height:160px}
+.nophoto{padding:18px;text-align:center;color:var(--muted);background:var(--track);border-radius:12px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(82px + var(--safe-b));transform:translateX(-50%);background:#263238;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:60;max-width:92vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:.97}
+#toast button{background:none;border:0;color:#8fd3a5;font-weight:800;margin-left:10px}
+.secnote{font-size:12px;color:var(--muted);text-align:center;margin:18px 6px 0}
+</style>
+</head>
+<body>
+<header class="app" id="hdr" hidden>
+  <div class="hrow">
+    <button class="mbtn" data-h="month" id="hMonth">Month ▾</button>
+    <div><button class="hicon" data-h="sync" aria-label="Sync now and request a bank check">⟳</button><button class="hicon" data-h="settings" aria-label="Settings">⚙</button></div>
+  </div>
+  <div class="seg3" id="hMode" hidden><button data-mode="planned">Planned</button><button data-mode="spent">Spent</button><button data-mode="remaining">Remaining</button></div>
+  <div class="hstat"><span>☁ <span class="syncline">&nbsp;</span></span><span>🏦 <span class="bankline">&nbsp;</span></span></div>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs" hidden>
+  <button data-tab="today"><span class="ic">☀</span>Today</button>
+  <button data-tab="budget"><span class="ic">▤</span>Budget</button>
+  <button data-tab="tx"><span class="ic">⇄</span>Transactions</button>
+  <button data-tab="accounts"><span class="ic">🏦</span>Accounts</button>
+  <button data-tab="insights"><span class="ic">▥</span>Insights</button>
+</nav>
+<div id="sheet" hidden></div>
+<div id="toast"></div>
+<div id="lock" hidden></div>
+<input type="file" id="fileBackup" accept="application/json,.json" hidden>
+<input type="file" id="fileReceipt" accept="image/*" capture="environment" hidden>
+
+<script>
+'use strict';
+/* =====================================================================
+   Cruz Family Budget — v5 (EveryDollar-style rebuild, Dec 18 2026)
+   - Single self-contained file. The only network host is the family's
+     Supabase project (CSP connect-src). No analytics, no bank connection,
+     no account/card numbers anywhere.
+   - Money is integer cents everywhere.
+   - SPENT IS DERIVED: Spent = the sum of transactions assigned to a line.
+     Nothing in this build lets anyone type a "spent" number.
+   - Transaction states: Logged (pending bank) / Bank-posted needing
+     assignment / Matched. A bank transaction never double-counts against
+     a logged expense: once matched, only the bank amount counts.
+   - v5 data lives in localStorage 'cruzFamilyBudget.v2' and the cloud
+     column households.state_v2. The previous build's data
+     ('cruzFamilyBudget.v1', households.state) is only ever READ (to migrate).
+   ===================================================================== */
+
+const STORE_KEY = 'cruzFamilyBudget.v2';
+const V1_STORE_KEY = 'cruzFamilyBudget.v1';
+const NAME_KEY = 'cruzFamilyBudget.name';
+const APP_ID = 'cruz-family-budget';
+/* ===== CLOUD SYNC CONFIG — unchanged from the configured build ===== */
+const SUPABASE_URL = 'https://ycauapnihrszefzgnzrf.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_QATSlG_ET4oah2yEdg51tw_-9aEKdW8';
+
+const SECTIONS = [['income', 'Income'], ['giving', 'Giving'], ['savings', 'Savings'], ['spending', 'Spending'], ['debt', 'Debt']];
+const SECTION_KEYS = SECTIONS.map(s => s[0]);
+const FIXED = { income: { id: 'g-income', name: 'Income' }, giving: { id: 'g-giving', name: 'Giving' }, savings: { id: 'g-savings', name: 'Savings' }, debt: { id: 'g-debt', name: 'Debt' } };
+const MATCH_DAYS = 4;
+const COLORS = ['#2f8f4e', '#1a73c9', '#e0a526', '#8e5bd6', '#d9534f', '#17a2b8', '#9aa3a0'];
+
+/* ---------- utilities ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtUSD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const money = c => fmtUSD.format((c || 0) / 100);
+function toCents(v){
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return isFinite(v) ? Math.round(v * 100) : null;
+  let s = String(v).trim().replace(/[$,\s]/g, '');
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  if (!/^-?\d*\.?\d+$/.test(s) && !/^-?\d+\.$/.test(s)) return null;
+  const n = Math.round(parseFloat(s) * 100);
+  return isFinite(n) ? (neg ? -n : n) : null;
+}
+const centsStr = c => (c == null ? '' : ((c || 0) / 100).toFixed(2));
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const sum = (a, f) => a.reduce((x, y) => x + (f(y) || 0), 0);
+const arr = x => Array.isArray(x) ? x : [];
+const obj = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
+const int = x => Number.isFinite(x) ? Math.round(x) : 0;
+const slug = s => norm(s).slice(0, 40) || 'x';
+const mo = d => String(d || '').slice(0, 7);
+const pct = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
+function monthKey(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function addMonths(key, n){ const [y, m] = key.split('-').map(Number); return monthKey(new Date(y, m - 1 + n, 1)); }
+function monthLabel(key){ const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }
+function monthShort(key){ const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long' }); }
+function lastDay(mk){ const [y, m] = mk.split('-').map(Number); return `${mk}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`; }
+function today(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function dayDiff(a, b){ const x = Date.parse(String(a).slice(0, 10) + 'T12:00:00Z'), y = Date.parse(String(b).slice(0, 10) + 'T12:00:00Z'); return (isNaN(x) || isNaN(y)) ? 999 : Math.round(Math.abs(x - y) / 86400000); }
+/* Date-only values ("2026-12-19") are calendar dates, not UTC midnight: show them without a time. */
+function parseWhen(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? { d: new Date(+m[1], +m[2] - 1, +m[3]), dateOnly: true } : { d: new Date(iso), dateOnly: false }; }
+function fmtWhen(iso){ if (!iso) return '—'; const { d, dateOnly } = parseWhen(iso); if (isNaN(d)) return '—';
+  return dateOnly ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+function fmtDate(s){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : esc(s); }
+function ordinal(n){ const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+
+/* ---------- state ---------- */
+function blankState(){
+  return { app: APP_ID, v: 2, setupDone: false, months: {}, tx: [], lookAhead: [], bank: null, bankKeys: {},
+    lastPlanUpdate: null, lastBankPush: null, migrations: {}, settings: {} };
+}
+function normalizeItem(i){
+  return { id: String(i.id), name: String(i.name || 'Untitled').slice(0, 80), planned: int(i.planned),
+    dueDay: (Number.isInteger(i.dueDay) && i.dueDay >= 1 && i.dueDay <= 31) ? i.dueDay : null,
+    paidOff: !!i.paidOff, focus: !!i.focus };
+}
+function normalizeState(d){
+  const s = Object.assign(blankState(), obj(d));
+  s.months = obj(s.months);
+  for (const k of Object.keys(s.months)) {
+    const m = obj(s.months[k]);
+    s.months[k] = { started: !!m.started, groups: arr(m.groups).filter(g => g && g.id).map(g => ({
+      id: String(g.id), name: String(g.name || 'Group').slice(0, 60), section: SECTION_KEYS.includes(g.section) ? g.section : 'spending',
+      items: arr(g.items).filter(i => i && i.id).map(normalizeItem) })) };
+  }
+  s.tx = arr(s.tx).filter(t => t && t.id).map(t => Object.assign({}, t, {
+    source: t.source === 'bank' ? 'bank' : 'logged', kind: t.kind === 'income' ? 'income' : 'expense',
+    amount: int(t.amount), month: /^\d{4}-\d{2}$/.test(t.month || '') ? t.month : mo(t.date),
+    splits: arr(t.splits).filter(x => x && x.itemId).map(x => ({ itemId: String(x.itemId), amount: int(x.amount) })),
+    deleted: !!t.deleted }));
+  s.lookAhead = arr(s.lookAhead).filter(x => x && x.id);
+  s.bankKeys = obj(s.bankKeys); s.migrations = obj(s.migrations); s.settings = obj(s.settings);
+  repairLinks(s);
+  return s;
+}
+function loadState(){ try { const raw = localStorage.getItem(STORE_KEY); if (raw) return normalizeState(JSON.parse(raw)); } catch (e) {} return blankState(); }
+let S = loadState();
+function writeLocal(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); return true; }
+  catch (e) { toast('Could not save on this device — storage may be full or blocked.'); return false; }
+}
+function save(){ const ok = writeLocal(); if (ok && typeof markDirty === 'function') markDirty(); return ok; }
+
+const ui = { tab: 'today', month: monthKey(new Date()), mode: 'planned', locked: true, filePicking: false, pendingConnect: null,
+  q: '', showPending: true, insight: 'totals', range: 'this', setupMode: null, cloud: null };
+
+/* ---------- month structure ---------- */
+function fixedGroups(){ return ['income', 'giving', 'savings', 'debt'].map(k => ({ id: FIXED[k].id, name: FIXED[k].name, section: k, items: [] })); }
+function orderGroups(groups){ return SECTION_KEYS.flatMap(k => groups.filter(g => g.section === k)); }
+function getMonth(mk, st){ return (st || S).months[mk] || null; }
+function started(mk){ const m = getMonth(mk); return !!(m && m.started); }
+function startedMonths(st){ return Object.keys((st || S).months).filter(k => (st || S).months[k].started).sort(); }
+function findItem(mk, itemId, st){ const m = getMonth(mk, st); if (!m) return null; for (const g of m.groups) { const it = g.items.find(i => i.id === itemId); if (it) return { g, it }; } return null; }
+function lineName(mk, itemId){ const f = findItem(mk, itemId); return f ? `${f.g.name} › ${f.it.name}` : 'Unknown line'; }
+
+/* Start a month EveryDollar-style: copy groups, items and planned amounts forward; Spent starts at $0; no transactions copy. */
+function startMonth(mk, fromMk){
+  const src = fromMk ? getMonth(fromMk) : null;
+  const groups = src ? src.groups.map(g => ({ id: g.id, name: g.name, section: g.section,
+      items: g.items.map(i => ({ id: uid(), name: i.name, planned: i.planned, dueDay: i.dueDay, paidOff: i.paidOff, focus: i.focus })) }))
+    : fixedGroups();
+  for (const k of ['income', 'giving', 'savings', 'debt']) if (!groups.some(g => g.section === k)) groups.push({ id: FIXED[k].id, name: FIXED[k].name, section: k, items: [] });
+  S.months[mk] = { started: true, groups: orderGroups(groups) };
+  return S.months[mk];
+}
+function prevStarted(mk){ return startedMonths().filter(k => k < mk).pop() || null; }
+
+/* ---------- derived numbers ---------- */
+function idxFor(mk, st){ const m = getMonth(mk, st), idx = new Map(); if (m) for (const g of m.groups) for (const it of g.items) idx.set(it.id, g); return idx; }
+/* Does this transaction count toward Spent / Received? */
+function txCounts(t, idx){
+  if (t.deleted) return false;
+  if (t.source === 'logged' && t.matchedBy) return false;           // the matched bank transaction counts instead
+  if (!t.splits.length) return false;                              // needs assignment
+  return t.splits.every(s => idx.has(s.itemId));                   // a line that no longer exists → needs assignment
+}
+function txNeeds(t, idx){ return !t.deleted && !(t.source === 'logged' && t.matchedBy) && !txCounts(t, idx); }
+function calc(mk, st){
+  st = st || S;
+  const m = getMonth(mk, st), out = { started: !!(m && m.started), plannedIncome: 0, received: 0, plannedOut: 0, spentOut: 0, item: new Map(), group: new Map(), left: 0 };
+  if (!m) return out;
+  const idx = idxFor(mk, st), spent = new Map();
+  for (const t of st.tx) { if (t.month !== mk || !txCounts(t, idx)) continue; for (const s of t.splits) spent.set(s.itemId, (spent.get(s.itemId) || 0) + s.amount); }
+  for (const g of m.groups) {
+    let gp = 0, gs = 0;
+    for (const it of g.items) { const sp = spent.get(it.id) || 0; out.item.set(it.id, { planned: it.planned, spent: sp }); gp += it.planned; gs += sp; }
+    out.group.set(g.id, { planned: gp, spent: gs });
+    if (g.section === 'income') { out.plannedIncome += gp; out.received += gs; } else { out.plannedOut += gp; out.spentOut += gs; }
+  }
+  out.left = out.plannedIncome - out.plannedOut;
+  return out;
+}
+function txLabel(t){
+  if (t.deleted) return ['Deleted', ''];
+  if (t.source === 'logged') return t.matchedBy ? ['Matched', 'match'] : ['Pending bank', 'pend'];
+  if (t.matchId) return ['Matched', 'match'];
+  if (t.opening) return ['Opening', 'posted'];
+  return ['Posted', 'posted'];
+}
+function needsList(){ const cache = {}; return S.tx.filter(t => { if (t.suggest) return false; const ix = cache[t.month] || (cache[t.month] = idxFor(t.month)); return txNeeds(t, ix); }); }   // possible matches are listed separately
+
+/* Keep match links consistent (after merges, deletes, restores). The bank side is the authority. */
+function repairLinks(st){
+  const byId = new Map(st.tx.map(t => [t.id, t])), claimed = new Map();
+  for (const b of st.tx) {
+    if (b.source !== 'bank' || !b.matchId) continue;
+    const l = byId.get(b.matchId);
+    if (!l || l.deleted || b.deleted || l.source !== 'logged' || claimed.has(l.id)) { b.matchId = null; if (claimed.has(l && l.id)) b.splits = []; continue; }
+    claimed.set(l.id, b.id);
+  }
+  for (const l of st.tx) if (l.source === 'logged') l.matchedBy = claimed.get(l.id) || null;
+}
+
+/* ---------- undo (fix tools) ---------- */
+const undoStack = [];
+function pushUndo(label){ undoStack.push({ label, tx: JSON.stringify(S.tx), lookAhead: JSON.stringify(S.lookAhead) }); if (undoStack.length > 25) undoStack.shift(); }
+function undo(){
+  const u = undoStack.pop(); if (!u) return;
+  S.tx = JSON.parse(u.tx); S.lookAhead = JSON.parse(u.lookAhead); repairLinks(S); save(); render(); toast('Undone: ' + u.label);
+}
+function act(label, fn){ pushUndo(label); fn(); repairLinks(S); save(); closeSheet(); render(); toast(label, true); }
+
+/* ---------- sheet (modal) ---------- */
+function openSheet(title, bodyHTML, actions){
+  if (ui.locked) return document.createElement('form');
+  const wrap = $('#sheet');
+  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>
+    <form id="sf" autocomplete="off" novalidate>${bodyHTML}</form>
+    <div class="sheet-actions">${actions.map((a, i) => `<button type="button" class="btn ${a.cls || ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div></div>`;
+  wrap.hidden = false;
+  const form = wrap.querySelector('#sf');
+  wrap.querySelectorAll('.sheet-actions button').forEach(b => b.onclick = () => {
+    const a = actions[+b.dataset.i];
+    const r = a.onClick ? a.onClick(form) : true;
+    if (r !== false) closeSheet();
+  });
+  wrap.onclick = e => { if (e.target === wrap) closeSheet(); };
+  form.onsubmit = e => { e.preventDefault(); const p = wrap.querySelector('.sheet-actions .btn.pri'); if (p) p.click(); };
+  return form;
+}
+function closeSheet(){ const w = $('#sheet'); w.hidden = true; w.innerHTML = ''; }
+function confirmSheet(title, msg, okLabel, danger, onOk){
+  openSheet(title, `<p>${msg}</p>`, [{ label: 'Cancel' }, { label: okLabel, cls: danger ? 'danger' : 'pri', onClick: () => onOk() }]);
+}
+const fText = (n, l, v, ph) => `<label class="fld"><span>${esc(l)}</span><input type="text" name="${n}" value="${esc(v || '')}" placeholder="${esc(ph || '')}" maxlength="80"></label>`;
+const fMoney = (n, l, c, ph) => `<label class="fld"><span>${esc(l)}</span><input type="text" inputmode="decimal" name="${n}" value="${c == null ? '' : centsStr(c)}" placeholder="${esc(ph || '0.00')}"></label>`;
+const fArea = (n, l, v) => `<label class="fld"><span>${esc(l)}</span><textarea name="${n}" maxlength="400">${esc(v || '')}</textarea></label>`;
+const fDate = (n, l, v) => `<label class="fld"><span>${esc(l)}</span><input type="date" name="${n}" value="${esc(v || '')}"></label>`;
+const fSelect = (n, l, opts, v) => `<label class="fld"><span>${esc(l)}</span><select name="${n}">${opts.map(o => `<option value="${esc(o.v)}"${o.v === v ? ' selected' : ''}>${esc(o.t)}</option>`).join('')}</select></label>`;
+const fCheck = (n, l, on) => `<label class="chk"><input type="checkbox" name="${n}"${on ? ' checked' : ''}> ${esc(l)}</label>`;
+function itemOptions(mk, kind, val){
+  const m = getMonth(mk);
+  const groups = m ? m.groups.filter(g => kind === 'income' ? g.section === 'income' : g.section !== 'income') : [];
+  return `<option value="">— Choose a budget item —</option>` + groups.filter(g => g.items.length).map(g => `<optgroup label="${esc(g.name)}">${g.items.map(i =>
+    `<option value="${esc(i.id)}"${i.id === val ? ' selected' : ''}>${esc(i.name)}</option>`).join('')}</optgroup>`).join('');
+}
+const fItem = (n, l, mk, kind, val) => `<label class="fld"><span>${esc(l)}</span><select name="${n}">${itemOptions(mk, kind, val)}</select></label>`;
+function readMoney(form, name, required){
+  const raw = form.elements[name].value;
+  if (raw.trim() === '') return required ? undefined : 0;
+  const c = toCents(raw); return c == null ? undefined : c;
+}
+function toast(msg, withUndo){
+  const t = $('#toast');
+  t.innerHTML = esc(msg) + (withUndo && undoStack.length ? '<button type="button" id="toastUndo">Undo</button>' : '');
+  t.style.pointerEvents = withUndo ? 'auto' : 'none';
+  const b = $('#toastUndo'); if (b) b.onclick = () => { t.classList.remove('on'); undo(); };
+  t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => { t.classList.remove('on'); t.style.pointerEvents = 'none'; }, withUndo ? 7000 : 2800);
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  const hdr = $('#hdr'), tabs = $('#tabs');
+  if (ui.locked) { $('#view').innerHTML = ''; hdr.hidden = true; tabs.hidden = true; return; }   // nothing visible while locked
+  const inApp = S.setupDone;
+  hdr.hidden = !inApp; tabs.hidden = !inApp;
+  const v = $('#view');
+  if (!inApp) { v.innerHTML = viewSetup(); updateSyncUI(); return; }
+  $('#hMonth').textContent = monthLabel(ui.month) + ' ▾';
+  $('#hMode').hidden = ui.tab !== 'budget';
+  document.querySelectorAll('#hMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === ui.mode));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  const n = needsList().length + S.tx.filter(t => t.suggest && !t.deleted).length;
+  const txb = document.querySelector('#tabs [data-tab=tx]');
+  txb.innerHTML = `<span class="ic">⇄</span>Transactions${n ? `<span class="badge">${n}</span>` : ''}`;
+  if (ui.tab === 'today') v.innerHTML = viewToday();
+  else if (ui.tab === 'budget') v.innerHTML = viewBudget();
+  else if (ui.tab === 'tx') { v.innerHTML = viewTx(); }
+  else if (ui.tab === 'accounts') v.innerHTML = viewAccounts();
+  else if (ui.tab === 'insights') v.innerHTML = viewInsights();
+  else v.innerHTML = viewSettings();
+  updateSyncUI();
+}
+
+function bannerHTML(c){
+  if (c.left > 0) return `<div class="banner">${money(c.left)} left to budget</div>`;
+  if (c.left < 0) return `<div class="banner over">${money(-c.left)} over budget</div>`;
+  return `<div class="banner zero">It's a zero-based budget!</div>`;
+}
+function notStartedHTML(mk){
+  const prev = prevStarted(mk);
+  return `<div class="card" style="text-align:center;padding:22px 16px">
+    <div style="font-size:20px;font-weight:800;margin-bottom:6px">${esc(monthLabel(mk))}</div>
+    <p class="muted small">${prev ? `Copies every group, item and planned amount from ${esc(monthLabel(prev))}. Spent starts at $0 and no transactions copy.` : 'Starts an empty budget with Income, Giving, Savings, Spending and Debt.'}</p>
+    <button class="btn pri block" data-act="startMonth">${prev ? `Start Planning for ${esc(monthShort(mk))}` : `Start ${esc(monthShort(mk))}`}</button>
+    ${S.lookAhead.length ? `<p class="tiny muted" style="margin-top:10px">You'll be offered ${S.lookAhead.length} Look Ahead note${S.lookAhead.length === 1 ? '' : 's'} as new lines.</p>` : ''}</div>`;
+}
+
+/* ----- Today ----- */
+function greeting(){ const h = new Date().getHours(); return h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening'; }
+function deviceName(){ try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } }
+function viewToday(){
+  const mk = ui.month;
+  let h = `<div class="greet">${greeting()}${deviceName() ? ', ' + esc(deviceName()) : ''}</div>`;
+  if (!started(mk)) return h + notStartedHTML(mk);
+  const c = calc(mk), m = getMonth(mk);
+  const groups = m.groups.filter(g => g.section !== 'income').map(g => ({ g, p: c.group.get(g.id).planned })).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
+  const top = groups.slice(0, 5), rest = groups.slice(5);
+  const segs = top.map((x, i) => ({ name: x.g.name, p: x.p, color: COLORS[i] }));
+  if (rest.length) segs.push({ name: 'Other groups', p: sum(rest, x => x.p), color: COLORS[5] });
+  const base = Math.max(c.plannedIncome, c.plannedOut, 1);
+  h += `<div class="card"><h2>Budget Summary · ${esc(monthLabel(mk))}</h2>
+    <div class="headline ${c.left < 0 ? 'over' : 'good'}">${c.left < 0 ? money(-c.left) + ' over budget' : c.left === 0 ? 'Every dollar has a job' : money(c.left) + ' left to budget'}</div>
+    <div class="small muted">Planned income <b class="num" style="color:var(--ink)">${money(c.plannedIncome)}</b> · planned out <b class="num" style="color:var(--ink)">${money(c.plannedOut)}</b></div>
+    <div class="stack">${segs.map(s => `<i style="width:${(s.p / base * 100).toFixed(2)}%;background:${s.color}"></i>`).join('')}${c.left > 0 ? `<i style="width:${(c.left / base * 100).toFixed(2)}%;background:#cfd8d3"></i>` : ''}</div>
+    ${segs.map(s => `<div class="legend"><span class="dot" style="background:${s.color}"></span><span class="grow">${esc(s.name)}</span><span class="num">${money(s.p)}</span><span class="num muted" style="width:44px;text-align:right">${pct(s.p, c.plannedIncome)}%</span></div>`).join('')}
+    <div class="row between small" style="margin-top:8px"><span>Spent so far <b class="num">${money(c.spentOut)}</b></span><span>Received <b class="num">${money(c.received)}</b></span></div>
+    <button class="btn link" data-act="goInsights">See Full Summary ›</button></div>`;
+  const needs = needsList().length, sugg = S.tx.filter(t => t.suggest && !t.deleted).length, rev = S.tx.filter(t => t.reviewFlag && !t.deleted).length;
+  if (needs || sugg || rev) h += `<div class="card"><h2>Needs your attention</h2>
+    ${needs ? `<div class="kv"><span>Needs assignment</span><span>${needs}</span></div>` : ''}${sugg ? `<div class="kv"><span>Possible matches to confirm</span><span>${sugg}</span></div>` : ''}${rev ? `<div class="kv"><span>Matched for you — review</span><span>${rev}</span></div>` : ''}
+    <button class="btn pri block" data-act="goTx">Open Transactions</button></div>`;
+  h += syncCardHTML();
+  return h;
+}
+function syncCardHTML(){
+  const meta = getMeta(), req = meta.lastRequest;
+  return `<div class="card"><h2>Sync</h2>
+    <div class="kv"><span>Last cloud sync</span><span class="syncline">${esc(syncText())}</span></div>
+    <div class="kv"><span>Last bank check</span><span>${S.bank && S.bank.checkedAt ? esc(fmtWhen(S.bank.checkedAt)) : 'None yet'}</span></div>
+    ${req ? `<div class="kv"><span>Bank check request</span><span>${req.status === 'open' ? `Waiting since ${esc(fmtWhen(req.requested_at))}` : `Done ${esc(fmtWhen(req.done_at))}`}</span></div>` : ''}
+    <button class="btn pri block" data-act="syncButton">⟳ Sync now + request bank check</button>
+    <p class="tiny muted" style="margin:8px 0 0">Sync updates both phones right away. It can't summon Colin instantly: it queues a bank check that his 2-hour bridge (7 AM–9 PM) picks up. A word in chat gets it done right away.</p></div>`;
+}
+
+/* ----- Budget ----- */
+function modeVal(p, s, isIncome){ return ui.mode === 'planned' ? p : ui.mode === 'spent' ? s : p - s; }
+function modeLabel(isIncome){ return ui.mode === 'planned' ? 'Planned' : ui.mode === 'spent' ? (isIncome ? 'Received' : 'Spent') : 'Remaining'; }
+function viewBudget(){
+  const mk = ui.month;
+  if (!started(mk)) return notStartedHTML(mk);
+  const c = calc(mk), m = getMonth(mk);
+  let h = bannerHTML(c);
+  for (const [sec] of SECTIONS) {
+    const groups = m.groups.filter(g => g.section === sec);
+    if (sec === 'spending') {
+      const tp = sum(groups, g => c.group.get(g.id).planned), ts = sum(groups, g => c.group.get(g.id).spent);
+      h += `<div class="super"><div class="super-h"><span>Spending</span><span class="num small muted">${modeLabel()} ${money(modeVal(tp, ts))}</span></div>
+        ${groups.map(g => groupCard(g, c)).join('')}
+        <button class="btn addgrp" data-act="addGroup">+ Add Spending Group</button></div>`;
+    } else h += groups.map(g => groupCard(g, c)).join('');
+  }
+  h += lookAheadCard();
+  h += `<button class="btn block danger" style="margin-top:18px" data-act="resetBudget">Reset Budget</button>`;
+  return h;
+}
+function groupCard(g, c){
+  const isInc = g.section === 'income', isDebt = g.section === 'debt';
+  const gt = c.group.get(g.id);
+  const addLabel = isInc ? 'Add Income' : isDebt ? 'Add Debt' : 'Add Item';
+  return `<div class="grp"><div class="grp-h" data-act="groupMenu" data-id="${esc(g.id)}"><b>${esc(g.name)}</b><span class="colh">${modeLabel(isInc)}</span></div>
+    ${g.items.map(it => lineHTML(g, it, c.item.get(it.id), isInc, isDebt)).join('') || `<div class="line muted small" style="cursor:default">No items yet.</div>`}
+    <div class="grp-f"><button class="btn link" data-act="addItem" data-gid="${esc(g.id)}">+ ${addLabel}</button>
+      <span class="num small muted">${modeLabel(isInc)} <b style="color:var(--ink)">${money(modeVal(gt.planned, gt.spent))}</b></span></div></div>`;
+}
+function lineHTML(g, it, v, isInc, isDebt){
+  const rem = v.planned - v.spent, over = !isInc && rem < 0;
+  let val;
+  if (ui.mode === 'planned') val = `<input class="pin" inputmode="decimal" data-item="${esc(it.id)}" value="${centsStr(it.planned)}" aria-label="Planned for ${esc(it.name)}">`;
+  else if (ui.mode === 'spent') val = `<span class="num">${money(v.spent)}</span>`;
+  else val = `<span class="num ${over ? 'over' : ''}">${money(rem)}</span>`;
+  const w = v.planned > 0 ? Math.min(100, v.spent / v.planned * 100) : (v.spent > 0 ? 100 : 0);
+  return `<div class="line" data-act="openItem" data-id="${esc(it.id)}">
+    <div class="grow"><div class="lname">${esc(it.name)} ${isDebt && it.focus ? '<span class="pill focus">FOCUS</span>' : ''} ${isDebt && it.paidOff ? '<span class="pill paid">PAID OFF ✓</span>' : ''}</div>
+      ${it.dueDay ? `<div class="tiny muted">Due ${ordinal(it.dueDay)}</div>` : ''}</div>
+    <div class="lval">${val}</div>
+    ${ui.mode === 'remaining' ? `<div class="lbar"><i class="${over ? 'over' : ''}" style="width:${w.toFixed(1)}%"></i></div>` : ''}</div>`;
+}
+function lookAheadCard(){
+  return `<div class="card"><h2>Look Ahead</h2>
+    <p class="small muted" style="margin:0 0 6px">Park anything for next month — an appointment, a renewal, a purchase to plan. When the next month is started, each note is offered as a new line.</p>
+    ${S.lookAhead.map(x => `<div class="txrow" data-act="editLook" data-id="${esc(x.id)}"><div class="grow"><b>${esc(x.title)}</b><div class="tiny muted">${esc(x.groupName || 'No group yet')}${x.note ? ' · ' + esc(x.note) : ''}</div></div><div class="num">${x.amount != null ? money(x.amount) : ''}</div></div>`).join('') || '<div class="small muted">Nothing yet.</div>'}
+    <button class="btn sm" style="margin-top:8px" data-act="addLook">+ Add a note</button></div>`;
+}
+
+/* ----- Transactions ----- */
+function txRow(t){
+  const [lab, cls] = txLabel(t);
+  const where = t.splits.length > 1 ? `Split · ${t.splits.length} lines` : t.splits.length ? lineName(t.month, t.splits[0].itemId) : 'Needs assignment';
+  return `<div class="txrow" data-act="openTx" data-id="${esc(t.id)}">
+    <div class="grow"><b>${esc(t.merchant)}</b>${t.receipt && t.receipt.hasPhoto ? ' 🧾' : ''}<div class="tiny muted">${fmtDate(t.date)} · ${esc(where)}</div></div>
+    <div class="right"><div class="amt num ${t.kind === 'income' ? 'inc' : ''}">${t.kind === 'income' ? '+' : ''}${money(t.amount)}</div><span class="pill ${cls}">${lab}</span></div></div>`;
+}
+function viewTx(){
+  const needs = needsList(), sugg = S.tx.filter(t => t.suggest && !t.deleted), rev = S.tx.filter(t => t.reviewFlag && !t.deleted);
+  let h = `<div class="txtop"><input id="txq" type="search" placeholder="Search merchants, notes, amounts" value="${esc(ui.q)}"><button class="plus" data-act="addTx" aria-label="Add a transaction">+</button></div>
+    <label class="switch"><input type="checkbox" id="showPend" ${ui.showPending ? 'checked' : ''}> Show Pending (logged, not yet posted at the bank)</label>`;
+  if (undoStack.length) h += `<div class="undo"><span>Last change: ${esc(undoStack[undoStack.length - 1].label)}</span><button data-act="undo">Undo</button></div>`;
+  if (needs.length) h += `<div class="sec-h">Needs assignment (${needs.length})</div><div class="card" style="padding:4px 14px">${needs.map(t => needsRow(t)).join('')}</div>`;
+  if (sugg.length) h += `<div class="sec-h">Possible matches (${sugg.length})</div><div class="card" style="padding:4px 14px">${sugg.map(t => suggRow(t)).join('')}</div>`;
+  if (rev.length) h += `<div class="sec-h">Matched for you (${rev.length})</div><div class="card" style="padding:4px 14px">${rev.map(t => revRow(t)).join('')}
+      <button class="btn sm block" data-act="reviewAllOk">All look good</button></div>`;
+  h += `<div class="sec-h">${esc(monthLabel(ui.month))}${ui.q ? ' · search: all months' : ''}</div><div class="card" style="padding:4px 14px" id="txlist">${txListHTML()}</div>`;
+  const del = S.tx.filter(t => t.deleted).length;
+  h += `<button class="btn block" data-act="deletedBin">🗑 Deleted (${del})</button>`;
+  return h;
+}
+function txListHTML(){
+  const q = ui.q.trim().toLowerCase();
+  let list = S.tx.filter(t => !t.deleted && !(t.source === 'logged' && t.matchedBy));
+  list = q ? list.filter(t => (t.merchant + ' ' + (t.note || '') + ' ' + centsStr(t.amount)).toLowerCase().includes(q)) : list.filter(t => t.month === ui.month);
+  if (!ui.showPending) list = list.filter(t => t.source !== 'logged');
+  list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  return list.map(txRow).join('') || `<div class="empty">${q ? 'No matching transactions.' : 'No transactions yet this month. Tap + to log an expense or photograph a receipt.'}</div>`;
+}
+function needsRow(t){
+  let hint = '';
+  if (t.dupOf) { const o = S.tx.find(x => x.id === t.dupOf); hint = `<div class="tiny over">Looks like it's already in the opening balance${o ? ` (${esc(o.merchant)} ${money(o.amount)})` : ''}.</div>
+      <button class="btn sm" data-act="markDup" data-id="${esc(t.id)}">Mark duplicate</button> `; }
+  const hl = t.hint ? hintItem(t) : null;
+  return `<div style="padding:8px 0;border-bottom:1px solid #f0f2f1">${txRow(t)}${hint}
+    ${hl ? `<button class="btn sm blue" data-act="quickAssign" data-id="${esc(t.id)}" data-item="${esc(hl.it.id)}">Assign to ${esc(hl.g.name)} › ${esc(hl.it.name)}</button> ` : ''}
+    <button class="btn sm pri" data-act="assignTx" data-id="${esc(t.id)}">Choose budget item</button></div>`;
+}
+function hintItem(t){
+  const m = getMonth(t.month); if (!m || !t.hint) return null;
+  const g = m.groups.find(x => norm(x.name) === norm(t.hint.group)); if (!g) return null;
+  const its = g.items.filter(i => norm(i.name) === norm(t.hint.line || ''));
+  return its.length === 1 ? { g, it: its[0] } : null;
+}
+function suggRow(t){
+  const l = S.tx.find(x => x.id === t.suggest);
+  if (!l) return '';
+  return `<div style="padding:8px 0;border-bottom:1px solid #f0f2f1">
+    <div class="small"><b>Bank:</b> ${esc(t.merchant)} · ${fmtDate(t.date)} · <b class="num">${money(t.amount)}</b></div>
+    <div class="small"><b>Logged:</b> ${esc(l.merchant)} · ${fmtDate(l.date)} · <b class="num">${money(l.amount)}</b> · ${esc(l.splits.length ? lineName(l.month, l.splits[0].itemId) : '')}</div>
+    ${t.amount !== l.amount ? `<div class="tiny muted">Difference ${money(t.amount - l.amount)} (a tip or adjustment?) — the bank amount counts.</div>` : ''}
+    <div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="confirmSugg" data-id="${esc(t.id)}">Same purchase — match</button><button class="btn sm" data-act="rejectSugg" data-id="${esc(t.id)}">Not a match</button></div></div>`;
+}
+function revRow(t){
+  const l = S.tx.find(x => x.id === t.matchId);
+  return `<div style="padding:8px 0;border-bottom:1px solid #f0f2f1" >
+    <div class="row between"><div class="grow small"><b>${esc(t.merchant)}</b> · ${fmtDate(t.date)}<div class="tiny muted">${l ? `matched to your logged ${esc(l.merchant)} (${fmtDate(l.date)}, ${money(l.amount)})` : ''}${t.splits.length ? ' · ' + esc(lineName(t.month, t.splits[0].itemId)) : ''}</div>
+      ${t.diffPending ? `<div class="tiny over">Bank ${money(t.amount)} vs logged ${l ? money(l.amount) : '—'} — accept or edit.</div>` : ''}</div><b class="num">${money(t.amount)}</b></div>
+    <div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="reviewOk" data-id="${esc(t.id)}">Looks good</button><button class="btn sm" data-act="unmatch" data-id="${esc(t.id)}">Unmatch</button><button class="btn sm" data-act="openTx" data-id="${esc(t.id)}">Details</button></div></div>`;
+}
+
+/* ----- Accounts ----- */
+function viewAccounts(){
+  const b = S.bank || {};
+  const pend = S.tx.filter(t => t.source === 'logged' && !t.deleted && !t.matchedBy && t.kind === 'expense');
+  const pendTotal = sum(pend, t => t.amount);
+  return `<div class="card"><h2>Capital One · checking</h2>
+      <div class="small muted">Available balance</div>
+      <div class="bal num">${b.available != null ? money(b.available) : '—'}</div>
+      <div class="kv"><span>As of the last bank check</span><span>${b.checkedAt ? esc(fmtWhen(b.checkedAt)) : 'None yet'}</span></div>
+      <div class="kv"><span>Logged here, not yet posted (${pend.length})</span><span class="num">${money(pendTotal)}</span></div>
+      ${b.pending != null ? `<div class="kv"><span>Pending at the bank (per Colin)</span><span class="num">${money(b.pending)}</span></div>` : ''}
+      ${b.available != null ? `<div class="kv"><span>Available after logged pending</span><span class="num ${b.available - pendTotal < 0 ? 'over' : ''}">${money(b.available - pendTotal)}</span></div>` : ''}
+      <p class="tiny muted" style="margin:8px 0 0">No bank connection and no account numbers: this balance is the sheet's current balance, pushed by Colin after he checks Capital One.</p></div>
+    ${syncCardHTML()}`;
+}
+
+/* ----- Insights ----- */
+function rangeMonths(){
+  const mk = ui.month;
+  if (ui.range === 'last') return [addMonths(mk, -1)];
+  if (ui.range === '3m') return [addMonths(mk, -2), addMonths(mk, -1), mk];
+  if (ui.range === 'ytd') { const y = mk.slice(0, 4), out = []; for (let k = y + '-01'; k <= mk; k = addMonths(k, 1)) out.push(k); return out; }
+  return [mk];
+}
+function viewInsights(){
+  const months = rangeMonths();
+  const tabs = [['totals', 'Spending Totals'], ['details', 'Spending Details'], ['income', 'Monthly Income'], ['ivs', 'Income vs. Spent']];
+  const ranges = [['this', monthShort(ui.month)], ['last', 'Last month'], ['3m', 'Last 3 months'], ['ytd', 'Year to date']];
+  let h = `<div class="tabs2">${tabs.map(([k, n]) => `<button class="${ui.insight === k ? 'on' : ''}" data-act="insTab" data-k="${k}">${n}</button>`).join('')}</div>
+    <div class="tabs2">${ranges.map(([k, n]) => `<button class="${ui.range === k ? 'on' : ''}" data-act="insRange" data-k="${k}">${esc(n)}</button>`).join('')}</div>`;
+  const per = months.map(mk => ({ mk, c: calc(mk), m: getMonth(mk) }));
+  const anyTx = S.tx.some(t => months.includes(t.month) && txCounts(t, idxFor(t.month)));
+  if (!anyTx) return h + `<div class="card empty">No transactions in this timeframe yet.<br><span class="tiny">Insights fill in as expenses are logged and bank transactions are assigned.</span></div>`;
+  const card = (title, rows) => `<div class="card"><h2>${title}</h2>${rows || '<div class="empty small">Nothing to show.</div>'}</div>`;
+  const barRow = (name, val, max, sub, cls) => `<div class="bar"><div class="row between small"><b>${esc(name)}</b><span class="num">${money(val)}</span></div>
+      <div class="track"><div class="fill ${cls || ''}" style="width:${max > 0 ? Math.max(0, Math.min(100, val / max * 100)).toFixed(1) : 0}%"></div></div>${sub ? `<div class="tiny muted">${sub}</div>` : ''}</div>`;
+  if (ui.insight === 'totals') {
+    const tot = new Map();
+    for (const { c, m } of per) if (m) for (const g of m.groups) if (g.section !== 'income') tot.set(g.name, (tot.get(g.name) || 0) + c.group.get(g.id).spent);
+    const rows = [...tot].filter(([, v]) => v).sort((a, b) => b[1] - a[1]); const all = sum(rows, r => r[1]), max = rows.length ? rows[0][1] : 0;
+    return h + card(`Spent by group · ${money(all)}`, rows.map(([n, v]) => barRow(n, v, max, `${pct(v, all)}% of spending`)).join(''));
+  }
+  if (ui.insight === 'details') {
+    const tot = new Map();
+    for (const { c, m } of per) if (m) for (const g of m.groups) if (g.section !== 'income') for (const it of g.items) { const k = g.name + ' › ' + it.name; tot.set(k, (tot.get(k) || 0) + c.item.get(it.id).spent); }
+    const rows = [...tot].filter(([, v]) => v).sort((a, b) => b[1] - a[1]).slice(0, 40), max = rows.length ? rows[0][1] : 0;
+    return h + card('Spent by line', rows.map(([n, v]) => barRow(n, v, max)).join(''));
+  }
+  if (ui.insight === 'income') {
+    const max = Math.max(1, ...per.map(x => Math.max(x.c.received, x.c.plannedIncome)));
+    return h + card('Income received', per.map(x => barRow(monthLabel(x.mk), x.c.received, max, `Planned ${money(x.c.plannedIncome)}`)).join(''));
+  }
+  const max = Math.max(1, ...per.map(x => Math.max(x.c.received, x.c.spentOut)));
+  return h + card('Income vs. Spent', per.map(x => barRow(monthLabel(x.mk) + ' · income', x.c.received, max) + barRow(monthLabel(x.mk) + ' · spent', x.c.spentOut, max,
+    `${x.c.received - x.c.spentOut >= 0 ? 'Saved' : 'Overspent'} ${money(Math.abs(x.c.received - x.c.spentOut))}`, x.c.spentOut > x.c.received ? 'over' : 'alt')).join(''));
+}
+
+/* ----- Settings ----- */
+function viewSettings(){
+  return `<div class="row between"><h2 style="margin:6px 2px;font-size:20px">Settings</h2><button class="btn sm" data-act="goToday">Done</button></div>
+  <div class="card"><h2>This phone</h2>
+    <label class="fld"><span>Your first name (for the greeting)</span><input type="text" id="devName" value="${esc(deviceName())}" maxlength="30"></label>
+    <button class="btn sm" data-act="saveName">Save name</button></div>
+  <div class="card"><h2>Passcode</h2>
+    ${hasLock()
+      ? `<p class="small muted" style="margin:0 0 6px">The app asks for your passcode every time it opens or comes back from the background.</p>
+         <div class="row"><button class="btn grow" data-act="changePasscode">Change passcode</button><button class="btn danger grow" data-act="removePasscode">Remove passcode</button></div>`
+      : `<p class="small muted" style="margin:0 0 6px">No passcode is set. Anyone holding this phone can open the app.</p>
+         <button class="btn pri block" data-act="setPasscode">Set a passcode</button>`}</div>
+  ${syncSettingsCard()}
+  <div class="card"><h2>Bank-check request email (optional)</h2>
+    <p class="small muted" style="margin:0 0 6px">The Sync button always files a request in the cloud for Colin. If you also want it emailed, enter the address — your mail app opens with the request filled in (a web page can't send email on its own).</p>
+    <label class="fld"><span>Email address</span><input type="email" id="reqEmail" value="${esc(S.settings.requestEmail || '')}" autocomplete="off"></label>
+    <button class="btn sm" data-act="saveReqEmail">Save</button></div>
+  <div class="card"><h2>Receipt photos</h2>
+    <p class="small muted" style="margin:0 0 6px">Photos stay on the phone that took them; receipt details sync. Export the photos not yet sent as one file to share with Colin.</p>
+    <button class="btn block" data-act="exportPhotos">Export receipt photos to send</button></div>
+  <div class="card"><h2>Backup</h2>
+    <p class="small muted" style="margin:0 0 6px">Export downloads a backup of everything. Import replaces all data with the backup (it also accepts the previous build's backup files and the December seed, which are converted).</p>
+    <div class="row"><button class="btn pri grow" data-act="exportBackup">Export backup</button><button class="btn grow" data-act="importBackup">Import backup</button></div></div>
+  <p class="secnote">No bank connections · no account or card numbers · no tracking.<br>${getCreds() ? 'Synced only with your family\'s private Supabase project. Receipt photos and your passcode stay on this phone.' : 'Not connected to cloud sync — data is on this phone only.'}</p>`;
+}
+
+/* ----- Setup ----- */
+function viewSetup(){
+  if (ui.cloud && ui.cloud.needsMigration) {
+    const r = ui.cloud.preview;
+    return `<div class="setup card"><h2>Move to the new budget</h2>
+      <p class="small">The family cloud budget is still in the previous format. Moving it creates the new EveryDollar-style budget alongside it — the old copy isn't changed, so the old app keeps working until you switch.</p>
+      ${r ? previewTable(r) : '<p class="small muted">Reading the cloud budget…</p>'}
+      <button class="btn pri block" data-act="migrateCloud" ${r ? '' : 'disabled'}>Move the cloud budget</button>
+      <button class="btn block" data-act="importBackup">Use a backup or seed file instead</button></div>`;
+  }
+  let v1 = null; try { v1 = localStorage.getItem(V1_STORE_KEY); } catch (e) {}
+  return `<div class="setup card"><h2>Welcome</h2>
+    <p class="muted">Set up the Cruz Family Budget on this phone.</p>
+    ${syncConfigured() && !getCreds() ? `<button class="choice" data-act="connectSync"><b>Connect to our family's cloud budget</b><span class="muted small">Paste the household connection code. Both phones share one budget.</span></button>` : ''}
+    ${v1 ? `<button class="choice" data-act="migrateLocal"><b>Move this phone's existing budget</b><span class="muted small">Converts the budget from the previous version of the app on this phone.</span></button>` : ''}
+    <button class="choice" data-act="importBackup"><b>Restore from a backup or seed file</b><span class="muted small">Accepts this app's backups, the previous build's backups and the December 2026 seed.</span></button>
+    <button class="choice" data-act="startBlank"><b>Start an empty budget</b><span class="muted small">Income, Giving, Savings, Spending and Debt — add your own items.</span></button>
+    <p class="secnote">No bank connections, no account or card numbers, no tracking.</p></div>`;
+}
+function previewTable(r){
+  return Object.entries(r.months).sort().map(([mk, t]) => `<div class="card" style="margin:8px 0"><b>${esc(monthLabel(mk))}</b>
+    <div class="kv"><span>Planned income</span><span class="num">${money(t.plannedIncome)}</span></div>
+    <div class="kv"><span>Planned out (all groups)</span><span class="num">${money(t.plannedOut)}</span></div>
+    <div class="kv"><span>Left to budget</span><span class="num">${money(t.left)}</span></div>
+    <div class="kv"><span>Spent</span><span class="num">${money(t.spentOut)}</span></div>
+    <div class="kv"><span>Received</span><span class="num">${money(t.received)}</span></div></div>`).join('') +
+    (r.balance != null ? `<div class="kv"><span>Available balance</span><span class="num">${money(r.balance)}</span></div>` : '') +
+    (r.notes.length ? `<ul class="tiny muted">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '') +
+    `<p class="tiny muted">Check these against the sheet before switching.</p>`;
+}
+
+/* ---------- actions ---------- */
+const A = {
+  goInsights(){ ui.tab = 'insights'; render(); },
+  goTx(){ ui.tab = 'tx'; render(); },
+  goToday(){ ui.tab = 'today'; render(); },
+  undo(){ undo(); },
+  syncButton(){ syncButton(); },
+  startMonth(){ startPlanning(ui.month); },
+  startBlank(){ S = blankState(); S.setupDone = true; startMonth(ui.month, null); save(); render(); },
+  migrateLocal(){
+    let v1; try { v1 = JSON.parse(localStorage.getItem(V1_STORE_KEY)); } catch (e) {}
+    if (!v1) { toast('No previous budget found on this phone.'); return; }
+    offerMigration(v1, 'this phone\'s previous budget', st => { S = st; save(); render(); toast('Budget moved.'); });
+  },
+  migrateCloud(){ migrateCloud(); },
+  connectSync(){ connectSheet(''); },
+  /* budget editing */
+  addGroup(){
+    openSheet('Add Spending Group', fText('name', 'Group name', '', 'e.g. Kids'), [{ label: 'Cancel' }, { label: 'Add', cls: 'pri', onClick: f => {
+      const n = f.elements.name.value.trim(); if (!n) { toast('Name the group.'); return false; }
+      const m = getMonth(ui.month); m.groups.push({ id: 'g-' + slug(n) + '-' + uid().slice(-4), name: n.slice(0, 60), section: 'spending', items: [] });
+      m.groups = orderGroups(m.groups); save(); render();
+    } }]);
+  },
+  groupMenu(d){ groupSheet(d.id); },
+  addItem(d){ itemSheet(d.gid, null); },
+  openItem(d){ itemSheet(null, d.id); },
+  resetBudget(){ resetSheet(); },
+  addLook(){ lookSheet(null); },
+  editLook(d){ lookSheet(d.id); },
+  /* transactions */
+  addTx(){ addTxSheet(); },
+  openTx(d){ txSheet(d.id); },
+  assignTx(d){ assignSheet(d.id); },
+  quickAssign(d){ const t = findTx(d.id); if (t) act(`Assigned ${t.merchant}`, () => { t.splits = [{ itemId: d.item, amount: t.amount }]; t.dupOf = null; }); },
+  markDup(d){ const t = findTx(d.id); if (t) act(`Marked ${t.merchant} as a duplicate`, () => deleteTx(t, 'Duplicate')); },
+  confirmSugg(d){ const t = findTx(d.id), l = t && findTx(t.suggest); if (!t || !l) return;
+    if (l.matchedBy || l.deleted) { toast('That logged expense is already matched.'); t.suggest = null; save(); render(); return; }
+    act(`Matched ${t.merchant}`, () => matchTx(t, l)); },
+  rejectSugg(d){ const t = findTx(d.id); if (t) act('Not a match', () => { t.rejected = arr(t.rejected).concat(t.suggest); t.suggest = null; }); },
+  reviewOk(d){ const t = findTx(d.id); if (t) { pushUndo('Reviewed match'); t.reviewFlag = null; t.diffPending = false; save(); render(); } },
+  reviewAllOk(){ pushUndo('Reviewed matches'); S.tx.forEach(t => { if (t.reviewFlag && !t.diffPending) t.reviewFlag = null; }); save(); render(); },
+  unmatch(d){ const t = findTx(d.id); if (t) act(`Unmatched ${t.merchant}`, () => unmatchTx(t)); },
+  deletedBin(){ deletedSheet(); },
+  /* insights */
+  insTab(d){ ui.insight = d.k; render(); },
+  insRange(d){ ui.range = d.k; render(); },
+  /* settings */
+  saveName(){ try { localStorage.setItem(NAME_KEY, $('#devName').value.trim().slice(0, 30)); } catch (e) {} toast('Saved.'); },
+  saveReqEmail(){ const v = $('#reqEmail').value.trim(); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('That doesn\'t look like an email address.'); return; } S.settings.requestEmail = v; save(); toast('Saved.'); },
+  changePasscode(){ verifyFlow('Enter current passcode', 'Required to change your passcode.', () => createFlow(true, () => { closeLockOverlay(); toast('Passcode changed.'); })); },
+  removePasscode(){ verifyFlow('Enter current passcode', 'Required to remove the passcode.', () => { setLock({ off: true }); closeLockOverlay(); render(); toast('Passcode removed.'); }); },
+  setPasscode(){ createFlow(true, () => { closeLockOverlay(); render(); toast('Passcode set.'); }); },
+  syncNow(){ runSync(true); },
+  disconnectSync(){
+    confirmSheet('Disconnect this phone?', 'This phone stops syncing. Its budget stays on the phone and the cloud copy is not touched. Reconnecting needs the household connection code.', 'Disconnect', true, () => {
+      clearSyncKeys(); sync.status = 'disconnected'; updateSyncUI(); render(); toast('Disconnected.');
+    });
+  },
+  exportPhotos(){ exportPhotosFlow(); },
+  exportBackup(){
+    downloadBlob(new Blob([JSON.stringify(Object.assign({}, S, { kind: 'backup', exportedAt: new Date().toISOString() }), null, 1)], { type: 'application/json' }),
+      `cruz-budget-backup-${today()}.json`);
+  },
+  importBackup(){ $('#fileBackup').value = ''; ui.filePicking = true; $('#fileBackup').click(); }
+};
+const findTx = id => S.tx.find(t => t.id === id);
+
+/* ---------- next month: Start Planning + Look Ahead ---------- */
+function startPlanning(mk){
+  const prev = prevStarted(mk);
+  startMonth(mk, prev); save(); render();
+  toast(prev ? `${monthLabel(mk)} started from ${monthLabel(prev)}.` : `${monthLabel(mk)} started.`);
+  if (S.lookAhead.length) lookAheadOffer(mk);
+}
+function lookAheadOffer(mk){
+  const m = getMonth(mk);
+  const gopts = m.groups.filter(g => g.section !== 'income').map(g => ({ v: g.id, t: g.name }));
+  const rows = S.lookAhead.map((x, i) => {
+    const g = m.groups.find(gg => norm(gg.name) === norm(x.groupName || ''));
+    return `<div class="card" style="margin:8px 0"><label class="chk" style="margin:0 0 4px"><input type="checkbox" name="ok${i}" checked> Add as a new line</label>
+      ${fText('n' + i, 'Line name', x.title)}${fMoney('a' + i, 'Planned', x.amount)}${fSelect('g' + i, 'Group', gopts, g ? g.id : (gopts.find(o => o.v !== FIXED.giving.id && o.v !== FIXED.savings.id) || gopts[0] || {}).v)}
+      ${x.note ? `<div class="tiny muted">${esc(x.note)}</div>` : ''}</div>`;
+  }).join('');
+  openSheet(`Look Ahead → ${monthShort(mk)}`, `<p class="small">These notes were parked for next month. Untick any to skip. The list is cleared afterwards.</p>${rows}`, [
+    { label: 'Skip all', onClick: () => { S.lookAhead = []; save(); render(); } },
+    { label: 'Add lines', cls: 'pri', onClick: f => {
+      let n = 0;
+      S.lookAhead.forEach((x, i) => {
+        if (!f.elements['ok' + i].checked) return;
+        const g = m.groups.find(gg => gg.id === f.elements['g' + i].value); const name = f.elements['n' + i].value.trim();
+        if (!g || !name) return;
+        g.items.push({ id: uid(), name: name.slice(0, 80), planned: Math.max(0, readMoney(f, 'a' + i) || 0), dueDay: null, paidOff: false, focus: false }); n++;
+      });
+      S.lookAhead = []; save(); render(); toast(`${n} line${n === 1 ? '' : 's'} added from Look Ahead.`);
+    } }]);
+}
+function lookSheet(id){
+  const x = id ? S.lookAhead.find(y => y.id === id) : null;
+  const names = [...new Set(Object.values(S.months).flatMap(m => m.groups.filter(g => g.section !== 'income').map(g => g.name)))];
+  const acts = [{ label: 'Cancel' }];
+  if (x) acts.push({ label: 'Delete', cls: 'danger', onClick: () => { S.lookAhead = S.lookAhead.filter(y => y.id !== id); save(); render(); } });
+  acts.push({ label: 'Save', cls: 'pri', onClick: f => {
+    const title = f.elements.title.value.trim(); if (!title) { toast('Add a short note.'); return false; }
+    const raw = f.elements.amount.value.trim(), amount = raw === '' ? null : toCents(raw);
+    if (raw !== '' && amount == null) { toast('Amount must be a number.'); return false; }
+    const data = { title: title.slice(0, 80), amount, groupName: f.elements.group.value, note: f.elements.note.value.trim().slice(0, 200) };
+    if (x) Object.assign(x, data); else S.lookAhead.push(Object.assign({ id: uid(), by: deviceName() || deviceId(), createdAt: new Date().toISOString() }, data));
+    save(); render();
+  } });
+  openSheet(x ? 'Look Ahead note' : 'Add a Look Ahead note', fText('title', 'What\'s coming', x && x.title, 'e.g. Athena dentist') + fMoney('amount', 'Expected cost (optional)', x ? x.amount : null, 'optional') +
+    fSelect('group', 'Probable group', [{ v: '', t: '— Not sure yet —' }].concat(names.map(n => ({ v: n, t: n }))), x ? x.groupName : '') + fArea('note', 'Note (optional)', x && x.note), acts);
+}
+function resetSheet(){
+  const prev = prevStarted(ui.month);
+  openSheet('Reset Budget', `<p class="small">Choose how to reset ${esc(monthLabel(ui.month))}. Transactions are never deleted.</p>`, [
+    { label: 'Cancel' },
+    { label: 'Zero all planned amounts', cls: 'danger', onClick: () => { confirmSheet('Zero all planned amounts?', 'Every planned amount this month becomes $0. Lines and transactions stay.', 'Zero planned', true, () => {
+      getMonth(ui.month).groups.forEach(g => g.items.forEach(i => { i.planned = 0; })); save(); render(); }); return false; } },
+    ...(prev ? [{ label: `Replace with ${monthShort(prev)}'s plan`, cls: 'danger', onClick: () => { confirmSheet(`Replace with ${monthLabel(prev)}?`, `This month's groups and planned amounts are replaced by ${esc(monthLabel(prev))}'s. Lines with the same group and name keep their transactions; transactions on lines that disappear go to Needs assignment.`, 'Replace', true, () => replaceWithPrev(prev)); return false; } }] : [])
+  ]);
+}
+function replaceWithPrev(prev){
+  const cur = getMonth(ui.month), src = getMonth(prev);
+  const old = new Map(); cur.groups.forEach(g => g.items.forEach(i => old.set(norm(g.name) + '|' + norm(i.name), i.id)));
+  const used = new Set();
+  cur.groups = orderGroups(src.groups.map(g => ({ id: g.id, name: g.name, section: g.section, items: g.items.map(i => {
+    const k = norm(g.name) + '|' + norm(i.name); let id = old.get(k); if (!id || used.has(id)) id = uid(); used.add(id);
+    return { id, name: i.name, planned: i.planned, dueDay: i.dueDay, paidOff: i.paidOff, focus: i.focus }; }) })));
+  save(); render(); toast('Budget replaced.');
+}
+
+/* ---------- group / item sheets ---------- */
+function groupSheet(gid){
+  const m = getMonth(ui.month), g = m.groups.find(x => x.id === gid); if (!g) return;
+  const fixed = g.section !== 'spending';
+  const acts = [{ label: 'Cancel' }];
+  if (!fixed) acts.push({ label: 'Delete group', cls: 'danger', onClick: () => {
+    confirmSheet(`Delete ${esc(g.name)}?`, `Its ${g.items.length} line${g.items.length === 1 ? '' : 's'} are removed from ${esc(monthLabel(ui.month))}. Any transactions on them go to Needs assignment.`, 'Delete', true, () => {
+      m.groups = m.groups.filter(x => x.id !== gid); save(); render(); });
+    return false; } });
+  acts.push({ label: 'Save', cls: 'pri', onClick: f => { const n = f.elements.name.value.trim(); if (!n) { toast('Name is required.'); return false; } g.name = n.slice(0, 60); save(); render(); } });
+  openSheet('Group', fText('name', 'Group name', g.name) + `<p class="tiny muted">${fixed ? 'Income, Giving, Savings and Debt are fixed groups — they can be renamed but not deleted.' : 'Renaming applies to this month; months you start later copy the new name.'}</p>`, acts);
+}
+function itemSheet(gid, itemId){
+  const mk = ui.month, m = getMonth(mk);
+  let g = gid ? m.groups.find(x => x.id === gid) : null, it = null;
+  if (itemId) { const f = findItem(mk, itemId); if (!f) return; g = f.g; it = f.it; }
+  if (!g) return;
+  const isDebt = g.section === 'debt', isInc = g.section === 'income';
+  const c = calc(mk), v = it ? c.item.get(it.id) : { planned: 0, spent: 0 };
+  const txs = it ? S.tx.filter(t => t.month === mk && txCounts(t, idxFor(mk)) && t.splits.some(s => s.itemId === it.id)) : [];
+  const acts = [{ label: 'Cancel' }];
+  if (it) acts.push({ label: 'Delete', cls: 'danger', onClick: () => {
+    confirmSheet(`Delete ${esc(it.name)}?`, txs.length ? `${txs.length} transaction${txs.length === 1 ? '' : 's'} on this line will go to Needs assignment.` : 'This line has no transactions.', 'Delete', true, () => {
+      g.items = g.items.filter(i => i.id !== it.id); save(); render(); });
+    return false; } });
+  acts.push({ label: 'Save', cls: 'pri', onClick: f => {
+    const name = f.elements.name.value.trim(); if (!name) { toast('Name is required.'); return false; }
+    const planned = readMoney(f, 'planned'); if (planned === undefined || planned < 0) { toast('Planned must be a number.'); return false; }
+    const dd = f.elements.due.value.trim(), due = dd === '' ? null : parseInt(dd, 10);
+    if (dd !== '' && !(due >= 1 && due <= 31)) { toast('Due day must be 1–31.'); return false; }
+    const data = { name: name.slice(0, 80), planned, dueDay: due };
+    if (isDebt) { data.paidOff = f.elements.paidOff.checked; data.focus = f.elements.focus.checked; if (data.focus) g.items.forEach(i => { i.focus = false; }); }
+    if (it) Object.assign(it, data); else g.items.push(Object.assign({ id: uid(), dueDay: null, paidOff: false, focus: false }, data));
+    save(); render();
+  } });
+  openSheet(it ? it.name : `New item · ${g.name}`,
+    fText('name', 'Name', it ? it.name : '') + fMoney('planned', 'Planned', it ? it.planned : null) +
+    `<label class="fld"><span>Due day of month (optional, repeats monthly)</span><input type="text" inputmode="numeric" name="due" value="${it && it.dueDay ? it.dueDay : ''}" placeholder="e.g. 15"></label>` +
+    (isDebt ? fCheck('paidOff', 'PAID OFF — this debt is paid in full', it && it.paidOff) + fCheck('focus', 'FOCUS — the debt we\'re attacking now', it && it.focus) : '') +
+    (it ? `<div class="kv"><span>${isInc ? 'Received' : 'Spent'} (from transactions)</span><span class="num">${money(v.spent)}</span></div>
+      <div class="kv"><span>Remaining</span><span class="num ${!isInc && v.planned - v.spent < 0 ? 'over' : ''}">${money(v.planned - v.spent)}</span></div>
+      <div class="sec-h">Transactions</div>${txs.map(txRow).join('') || '<div class="small muted">None yet.</div>'}` : ''), acts);
+  document.querySelectorAll('#sheet .txrow').forEach(r => r.onclick = () => txSheet(r.dataset.id));
+}
+function setPlanned(itemId, raw){
+  const f = findItem(ui.month, itemId); if (!f) return;
+  const c = toCents(raw);
+  if (c == null || c < 0) { toast('Planned must be a number.'); render(); return; }
+  if (c !== f.it.planned) { f.it.planned = c; save(); }
+  render();
+}
+
+/* ---------- transaction operations ---------- */
+function scaleSplits(splits, from, to){
+  if (!splits.length) return [];
+  if (splits.length === 1) return [{ itemId: splits[0].itemId, amount: to }];
+  const out = splits.map(s => ({ itemId: s.itemId, amount: s.amount }));
+  const diff = to - sum(out, s => s.amount);
+  out.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0].amount += diff;
+  return out;
+}
+function matchTx(b, l){
+  if (!b.matchId) b.prevSplits = b.splits.slice();
+  b.matchId = l.id; l.matchedBy = b.id; b.suggest = null; b.dupOf = null;
+  b.splits = scaleSplits(l.splits, l.amount, b.amount);
+  b.diff = b.amount - l.amount; b.diffPending = b.diff !== 0;
+}
+function unmatchTx(b){
+  if (b.source !== 'bank') { const bb = findTx(b.matchedBy); if (bb) return unmatchTx(bb); return; }
+  const l = findTx(b.matchId);
+  b.splits = arr(b.prevSplits); b.prevSplits = null; b.matchId = null; b.diff = 0; b.diffPending = false; b.reviewFlag = null;
+  if (l) l.matchedBy = null;
+}
+function deleteTx(t, reason){
+  if (t.source === 'bank' && t.matchId) unmatchTx(t);
+  if (t.source === 'logged' && t.matchedBy) unmatchTx(t);
+  t.deleted = true; t.deletedReason = reason; t.deletedAt = new Date().toISOString(); t.reviewFlag = null; t.suggest = null;
+}
+function txSheet(id){
+  const t = findTx(id); if (!t) return;
+  const [lab] = txLabel(t);
+  const pair = t.matchId ? findTx(t.matchId) : t.matchedBy ? findTx(t.matchedBy) : null;
+  const photoId = t.receipt && t.receipt.hasPhoto ? t.id : (pair && pair.receipt && pair.receipt.hasPhoto ? pair.id : null);
+  const lines = t.splits.map(s => `<div class="kv"><span>${esc(lineName(t.month, s.itemId))}</span><span class="num">${money(s.amount)}</span></div>`).join('') || '<div class="small over">Not assigned to a budget item yet — doesn\'t count toward Spent.</div>';
+  const acts = [{ label: 'Close' }];
+  if (t.deleted) acts.push({ label: 'Restore', cls: 'pri', onClick: () => act(`Restored ${t.merchant}`, () => { t.deleted = false; t.deletedReason = null; }) });
+  else {
+    const counted = !(t.source === 'logged' && t.matchedBy);
+    if (counted) acts.push({ label: t.splits.length ? 'Reassign' : 'Assign', cls: 'pri', onClick: () => { assignSheet(t.id); return false; } });
+    if (counted) acts.push({ label: 'Split', onClick: () => { splitSheet(t.id); return false; } });
+    if (t.matchId || t.matchedBy) acts.push({ label: 'Unmatch', onClick: () => act(`Unmatched ${t.merchant}`, () => unmatchTx(t)) });
+    else if (!t.opening) acts.push({ label: 'Match manually', onClick: () => { manualMatchSheet(t.id); return false; } });
+    if (t.diffPending) acts.push({ label: 'Accept bank amount', onClick: () => act('Accepted the bank amount', () => { t.diffPending = false; t.reviewFlag = null; }) });
+    if (t.source === 'logged') acts.push({ label: 'Edit', onClick: () => { txForm(t); return false; } });
+    if (t.source === 'bank') acts.push({ label: 'Mark duplicate', onClick: () => act(`Marked ${t.merchant} as a duplicate`, () => deleteTx(t, 'Duplicate')) });
+    acts.push({ label: 'Delete', cls: 'danger', onClick: () => act(`Deleted ${t.merchant}`, () => deleteTx(t, 'Deleted')) });
+    if (t.receipt && t.receipt.hasPhoto && t.receipt.photoSent) acts.push({ label: 'Delete photo', onClick: () => { deletePhoto(t); } });
+  }
+  openSheet(t.merchant,
+    (photoId ? `<img class="preview" data-photo="${esc(photoId)}" alt="Receipt photo">` : '') +
+    `<div class="kv"><span>Amount</span><span class="num">${t.kind === 'income' ? '+' : ''}${money(t.amount)}</span></div>
+     <div class="kv"><span>Date</span><span>${fmtDate(t.date)} · ${esc(monthLabel(t.month))} budget</span></div>
+     <div class="kv"><span>Status</span><span>${esc(t.deleted ? 'In Deleted (' + (t.deletedReason || '') + ')' : lab)}${t.source === 'logged' && !t.matchedBy && !t.deleted ? ' — counts now; the bank posting will match it' : ''}</span></div>
+     ${pair ? `<div class="kv"><span>${t.source === 'bank' ? 'Matched to your logged' : 'Matched to bank'}</span><span>${esc(pair.merchant)} · ${fmtDate(pair.date)} · ${money(pair.amount)}</span></div>` : ''}
+     ${t.diffPending ? `<div class="small over">Bank amount differs from the logged amount by ${money(t.diff)}. The bank amount counts — accept it, or split/reassign.</div>` : ''}
+     ${t.opening ? '<div class="tiny muted">Opening balance carried over from the budget sheet.</div>' : ''}
+     ${t.note ? `<div class="kv"><span>Note</span><span>${esc(t.note)}</span></div>` : ''}
+     <div class="sec-h">Budget item</div>${lines}`, acts);
+  if (photoId) hydratePhotos($('#sheet'));
+}
+function assignSheet(id){
+  const t = findTx(id); if (!t) return;
+  if (!started(t.month)) { toast(`Start planning ${monthLabel(t.month)} first (Budget tab).`); return; }
+  const cur = t.splits.length === 1 ? t.splits[0].itemId : '';
+  openSheet(`${t.merchant} · ${money(t.amount)}`, fItem('bitem', 'Budget item', t.month, t.kind, cur) +
+    `<p class="tiny muted">${t.splits.length > 1 ? 'This replaces the current split.' : 'To spread it across several lines, use Split.'}</p>`, [
+    { label: 'Cancel' }, { label: 'Split instead', onClick: () => { splitSheet(t.id); return false; } },
+    { label: 'Done', cls: 'pri', onClick: f => { const v = f.elements.bitem.value; if (!v) { toast('Choose a budget item.'); return false; }
+      act(`Assigned ${t.merchant} to ${lineName(t.month, v)}`, () => { t.splits = [{ itemId: v, amount: t.amount }]; t.dupOf = null; if (t.matchId) t.diffPending = false; }); } }]);
+}
+function splitSheet(id){
+  const t = findTx(id); if (!t) return;
+  if (!started(t.month)) { toast(`Start planning ${monthLabel(t.month)} first (Budget tab).`); return; }
+  let rows = t.splits.length ? t.splits.map(s => ({ itemId: s.itemId, amount: s.amount })) : [{ itemId: '', amount: t.amount }];
+  if (rows.length === 1) rows.push({ itemId: '', amount: 0 });
+  const draw = () => {
+    const f = $('#sf'); if (!f) return;
+    f.querySelector('#splits').innerHTML = rows.map((r, i) => `<div class="splitrow"><select data-i="${i}">${itemOptions(t.month, t.kind, r.itemId)}</select>
+      <input data-i="${i}" inputmode="decimal" value="${centsStr(r.amount)}">${rows.length > 2 ? `<button type="button" class="btn sm" data-rm="${i}">✕</button>` : ''}</div>`).join('');
+    const left = t.amount - sum(rows, r => r.amount);
+    f.querySelector('#splitLeft').innerHTML = left === 0 ? '<span class="good">Fully split ✓</span>' : `<span class="over">${money(left)} left to split</span>`;
+    f.querySelectorAll('#splits select').forEach(s => s.onchange = () => { rows[+s.dataset.i].itemId = s.value; });
+    f.querySelectorAll('#splits input').forEach(inp => inp.onchange = () => { const c = toCents(inp.value); rows[+inp.dataset.i].amount = c == null ? 0 : c; draw(); });
+    f.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { rows.splice(+b.dataset.rm, 1); draw(); });
+  };
+  openSheet(`Split ${t.merchant} · ${money(t.amount)}`, `<div id="splits"></div><div class="small" id="splitLeft" style="margin:6px 0"></div>
+    <button type="button" class="btn sm" id="addSplit">+ Add a line</button>`, [{ label: 'Cancel' },
+    { label: 'Save split', cls: 'pri', onClick: () => {
+      const used = rows.filter(r => r.itemId || r.amount);
+      if (used.some(r => !r.itemId)) { toast('Choose a budget item for each part.'); return false; }
+      if (sum(used, r => r.amount) !== t.amount) { toast('The parts must add up to ' + money(t.amount) + '.'); return false; }
+      act(`Split ${t.merchant} across ${used.length} lines`, () => { t.splits = used.map(r => ({ itemId: r.itemId, amount: r.amount })); t.dupOf = null; if (t.matchId) t.diffPending = false; });
+    } }]);
+  $('#addSplit').onclick = () => { rows.push({ itemId: '', amount: t.amount - sum(rows, r => r.amount) }); draw(); };
+  draw();
+}
+function manualMatchSheet(id){
+  const t = findTx(id); if (!t) return;
+  const want = t.source === 'bank' ? 'logged' : 'bank';
+  const cands = S.tx.filter(x => x.source === want && !x.deleted && x.kind === t.kind && !x.opening &&
+      (want === 'logged' ? !x.matchedBy : !x.matchId) && dayDiff(x.date, t.date) <= 31)
+    .sort((a, b) => (Math.abs(a.amount - t.amount) - Math.abs(b.amount - t.amount)) || (dayDiff(a.date, t.date) - dayDiff(b.date, t.date))).slice(0, 25);
+  if (!cands.length) { toast(want === 'logged' ? 'No unmatched logged expenses to match.' : 'No unmatched bank transactions to match.'); return; }
+  openSheet(`Match ${t.merchant} · ${money(t.amount)}`, `<p class="small">Pick the ${want === 'logged' ? 'expense you logged' : 'bank transaction'} that's the same purchase. The bank amount is the one that counts.</p>` +
+    cands.map(x => `<label class="pick"><input type="radio" name="m" value="${esc(x.id)}"><span class="grow"><b>${esc(x.merchant)}</b><span class="tiny muted"> · ${fmtDate(x.date)}${x.splits.length ? ' · ' + esc(lineName(x.month, x.splits[0].itemId)) : ''}</span></span><b class="num">${money(x.amount)}</b></label>`).join(''),
+    [{ label: 'Cancel' }, { label: 'Match', cls: 'pri', onClick: f => {
+      const v = (f.querySelector('input[name=m]:checked') || {}).value; if (!v) { toast('Pick one.'); return false; }
+      const x = findTx(v), b = t.source === 'bank' ? t : x, l = t.source === 'bank' ? x : t;
+      act(`Matched ${b.merchant}`, () => matchTx(b, l));
+    } }]);
+}
+function deletedSheet(){
+  const del = S.tx.filter(t => t.deleted).sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
+  openSheet('Deleted', del.length ? `<p class="small muted">Deleted and duplicate transactions don't count. Restore any of them.</p>` + del.map(t => `<div class="row between" style="padding:8px 0;border-bottom:1px solid #f0f2f1">
+      <div class="grow small"><b>${esc(t.merchant)}</b> · ${fmtDate(t.date)} · ${money(t.amount)}<div class="tiny muted">${esc(t.deletedReason || 'Deleted')}</div></div>
+      <button type="button" class="btn sm" data-restore="${esc(t.id)}">Restore</button></div>`).join('') : '<div class="empty">Nothing here.</div>', [{ label: 'Close' }]);
+  document.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => { const t = findTx(b.dataset.restore); if (t) act(`Restored ${t.merchant}`, () => { t.deleted = false; t.deletedReason = null; }); });
+}
+
+/* ---------- logging an expense (manual or receipt) ---------- */
+function addTxSheet(){
+  openSheet('Add a transaction', `<p class="small muted">Logged expenses count toward Spent right away and show as Pending bank until Colin's bank check posts them — then they match automatically, so nothing counts twice.</p>`, [
+    { label: 'Cancel' }, { label: '📷 Photograph a receipt', cls: 'pri', onClick: () => { A_captureReceipt(); } },
+    { label: 'Enter manually', onClick: () => { txForm(null); return false; } }]);
+}
+function txForm(t, photo){
+  const isNew = !t;
+  const date = t ? t.date : (photo && photo.exifDate) || today();
+  const kind = t ? t.kind : 'expense';
+  const mkOf = d => /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : ui.month;
+  const cur = t && t.splits.length === 1 ? t.splits[0].itemId : '';
+  const dateNote = photo ? (photo.exifDate ? 'Filled in from the photo\'s capture date — change it if the receipt shows a different date.' : 'No date in the photo, so today is filled in — change it to the receipt date if needed.') : '';
+  const form = openSheet(isNew ? (photo ? 'Log receipt' : 'Log an expense') : 'Edit logged transaction',
+    (photo ? `<img class="preview small" src="${photo.url}" alt="">` : '') +
+    fSelect('kind', 'Type', [{ v: 'expense', t: 'Expense' }, { v: 'income', t: 'Income' }], kind) +
+    fText('merchant', 'Merchant', t && t.merchant, 'e.g. H-E-B') + fMoney('amount', photo ? 'Amount (receipt total)' : 'Amount', t ? t.amount : null) +
+    fDate('date', 'Date', date) + (dateNote ? `<p class="tiny muted" style="margin-top:-4px">${dateNote}</p>` : '') +
+    `<div id="itemWrap">${fItem('bitem', 'Budget item', mkOf(date), kind, cur)}</div>` +
+    (t && t.splits.length > 1 ? '<p class="tiny muted">This transaction is split; changing the amount keeps the split and puts the difference on its largest part.</p>' : '') +
+    fArea('note', 'Note (optional)', t && t.note), [
+    { label: 'Cancel', onClick: () => { if (photo) clearPending(); } },
+    { label: isNew ? 'Save' : 'Save changes', cls: 'pri', onClick: f => {
+      const merchant = f.elements.merchant.value.trim(); if (!merchant) { toast('Add the merchant.'); return false; }
+      const amount = readMoney(f, 'amount', true); if (amount === undefined || amount === 0) { toast('Enter the amount.'); return false; }
+      const d = f.elements.date.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast('Pick the date.'); return false; }
+      const item = f.elements.bitem.value, k = f.elements.kind.value;
+      const data = { merchant: merchant.slice(0, 80), amount, date: d, month: d.slice(0, 7), kind: k, note: f.elements.note.value.trim().slice(0, 200) };
+      if (t) {
+        act(`Edited ${merchant}`, () => {
+          const keepSplit = t.splits.length > 1 && !item;
+          Object.assign(t, data);
+          t.splits = keepSplit ? scaleSplits(t.splits, 0, amount) : (item ? [{ itemId: item, amount }] : []);
+          if (t.matchedBy) { const b = findTx(t.matchedBy); if (b) { b.diff = b.amount - t.amount; b.diffPending = b.diff !== 0; } }
+        });
+        return false;
+      }
+      const nt = Object.assign({ id: uid(), source: 'logged', createdAt: new Date().toISOString(), by: deviceName() || deviceId(), deleted: false,
+        splits: item ? [{ itemId: item, amount }] : [] }, data);
+      if (photo) { saveReceiptTx(nt, photo); return false; }
+      act(`Logged ${merchant}`, () => { S.tx.push(nt); tryMatchLogged(nt); });
+      return false;
+    } }]);
+  const refresh = () => { const keep = form.elements.bitem.value; $('#itemWrap').innerHTML = fItem('bitem', 'Budget item', mkOf(form.elements.date.value), form.elements.kind.value, keep); };
+  form.elements.date.onchange = refresh; form.elements.kind.onchange = refresh;
+}
+/* A newly logged expense may already have a bank twin waiting in Needs assignment. Same rules, other direction. */
+function tryMatchLogged(l){
+  const c = S.tx.filter(b => b.source === 'bank' && !b.deleted && !b.matchId && !b.opening && b.kind === l.kind && dayDiff(b.date, l.date) <= MATCH_DAYS && !arr(b.rejected).includes(l.id) && !b.splits.length);
+  const exact = c.filter(b => b.amount === l.amount && merchSim(b.merchant, l.merchant)).sort((a, b) => dayDiff(a.date, l.date) - dayDiff(b.date, l.date));
+  if (exact.length) { matchTx(exact[0], l); exact[0].reviewFlag = 'matched'; return; }
+  const close = c.filter(b => !b.suggest && merchSim(b.merchant, l.merchant) && closeAmt(b.amount, l.amount));
+  if (close.length) close[0].suggest = l.id;
+}
+
+/* ---------- matching ---------- */
+const NOISE = /\b(the|inc|llc|co|corp|store|stores|sq|tst|pos|debit|purchase|www|com|online|payment|pmt|ach|recurring)\b/g;
+function mkey(s){ return String(s || '').toLowerCase().replace(/#\s*\d+/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(NOISE, ' ').replace(/\b\d{3,}\b/g, ' ').replace(/\s+/g, ' ').trim(); }
+function dice(a, b){
+  if (a.length < 2 || b.length < 2) return 0;
+  const bg = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const x = bg(a), y = bg(b); let n = 0; for (const [k, v] of x) n += Math.min(v, y.get(k) || 0);
+  return 2 * n / (a.length - 1 + b.length - 1);
+}
+function merchSim(a, b){
+  const x = mkey(a), y = mkey(b); if (!x || !y) return false;
+  const cx = x.replace(/ /g, ''), cy = y.replace(/ /g, '');
+  if (cx === cy) return true;
+  if (cx.length >= 3 && cy.length >= 3 && (cx.includes(cy) || cy.includes(cx))) return true;
+  const fx = x.split(' ')[0], fy = y.split(' ')[0]; if (fx.length >= 4 && fx === fy) return true;
+  return dice(cx, cy) >= 0.6;
+}
+const closeAmt = (a, b) => a !== b && Math.abs(a - b) <= Math.max(500, Math.round(Math.abs(b) * 0.3));
+function autoMatch(t, rep){
+  const cands = S.tx.filter(x => x.source === 'logged' && !x.deleted && !x.matchedBy && x.kind === t.kind && dayDiff(x.date, t.date) <= MATCH_DAYS);
+  const byDate = (a, b) => dayDiff(a.date, t.date) - dayDiff(b.date, t.date);
+  const exact = cands.filter(x => x.amount === t.amount && merchSim(x.merchant, t.merchant)).sort(byDate);
+  if (exact.length) { matchTx(t, exact[0]); t.reviewFlag = 'matched'; rep.matched++; return; }
+  const close = cands.filter(x => merchSim(x.merchant, t.merchant) && closeAmt(t.amount, x.amount)).sort((a, b) => (Math.abs(a.amount - t.amount) - Math.abs(b.amount - t.amount)) || byDate(a, b));
+  if (close.length) { t.suggest = close[0].id; rep.suggested++; return; }
+  const sameAmt = cands.filter(x => x.amount === t.amount && dayDiff(x.date, t.date) <= 2).sort(byDate);
+  if (sameAmt.length) { t.suggest = sameAmt[0].id; rep.suggested++; return; }
+  const op = S.tx.find(x => x.opening && !x.deleted && x.month === t.month && x.kind === t.kind && x.amount === t.amount && merchSim(x.merchant, t.merchant));
+  if (op) { t.dupOf = op.id; rep.dup++; }
+  rep.needs++;
+}
+
+/* ---------- Colin's pushes (budget_inbox) ---------- */
+const FORBIDDEN_KEY = /(account|acct|routing|iban|swift|card|cvv|pin|password|passcode|login|username|ssn|token|secret)/i;
+function findForbidden(o, path){
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const r = findForbidden(o[i], path + '[' + i + ']'); if (r) return r; } return null; }
+  if (o && typeof o === 'object') {
+    for (const k of Object.keys(o)) { if (FORBIDDEN_KEY.test(k)) return `field "${k}"`; const r = findForbidden(o[k], path + '.' + k); if (r) return r; }
+    return null;
+  }
+  if (typeof o === 'string' && /\d{9,}/.test(o)) return `a long number in "${o.slice(0, 40)}"`;
+  return null;
+}
+/* Bank push: balance + POSTED transactions. Each new transaction is matched to a logged one, suggested, or sent to Needs assignment. */
+function applyBankPush(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('This isn\'t a bank update.');
+  const bad = findForbidden(d, ''); if (bad) throw new Error(`Refused: the update contains ${bad}, which looks like account or card details.`);
+  const asOf = String(d.asOf || ''); if (!/^\d{4}-\d{2}-\d{2}/.test(asOf)) throw new Error('A bank update needs "asOf" (when the bank was checked).');
+  const num = (v, n) => { if (v == null) return null; const c = toCents(v); if (c == null) throw new Error(`"${n}" is not a number.`); return c; };
+  const balance = num(d.balance, 'balance'), pending = num(d.pending, 'pending');
+  if (d.transactions != null && !Array.isArray(d.transactions)) throw new Error('"transactions" must be a list.');
+  const rows = arr(d.transactions).map(t => {
+    const amount = toCents(t && t.amount);
+    if (!t || amount == null || !String(t.merchant || '').trim()) throw new Error('Each transaction needs a merchant and an amount.');
+    const date = String(t.date || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Each transaction needs its posted date.');
+    if (date > asOf.slice(0, 10)) throw new Error(`A transaction is dated ${date}, after the as-of date — only posted payments may be sent.`);
+    return { date, amount, merchant: String(t.merchant).trim().slice(0, 80), kind: t.kind === 'income' ? 'income' : 'expense',
+      ref: t.ref != null ? String(t.ref).slice(0, 60) : null, group: t.group || t.category || null, line: t.line || null,
+      month: /^\d{4}-\d{2}$/.test(t.month || '') ? t.month : date.slice(0, 7) };
+  });
+  const rep = { matched: 0, suggested: 0, needs: 0, dup: 0, skipped: 0, added: 0 };
+  const seen = {}, now = new Date().toISOString();
+  for (const r of rows) {
+    const base = r.ref ? 'ref:' + r.ref : [r.date, norm(r.merchant), r.amount, r.kind].join('|');
+    const n = (seen[base] = (seen[base] || 0) + 1), key = r.ref ? base : base + '#' + n;
+    if (S.bankKeys[key]) { rep.skipped++; continue; }
+    S.bankKeys[key] = r.date;
+    const t = { id: uid(), source: 'bank', kind: r.kind, month: r.month, date: r.date, merchant: r.merchant, amount: r.amount, splits: [],
+      hint: r.group ? { group: String(r.group).slice(0, 60), line: String(r.line || '').slice(0, 80) } : null, createdAt: now, deleted: false };
+    S.tx.push(t); rep.added++;
+    autoMatch(t, rep);
+  }
+  S.bank = { available: balance != null ? balance : (S.bank ? S.bank.available : null), pending, asOf, checkedAt: d.checkedAt || asOf, at: now };
+  S.lastBankPush = { at: now, asOf, rep };
+  save();
+  return rep;
+}
+/* Plan push: planned amounts from the sheet, by group + line name. Never touches transactions. */
+function applyPlanPush(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('This isn\'t a plan update.');
+  const bad = findForbidden(d, ''); if (bad) throw new Error(`Refused: the update contains ${bad}, which looks like account or card details.`);
+  const mk = String(d.month || '').trim(); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mk)) throw new Error('The plan update needs a "month" like "2026-12".');
+  if (!Array.isArray(d.changes) || !d.changes.length) throw new Error('The plan update has no changes.');
+  const rows = d.changes.map(c => {
+    const planned = toCents(c && c.planned), group = String((c && (c.group || c.category)) || '').trim();
+    if (!c || !group || planned == null || planned < 0) throw new Error('Each change needs a group and a planned amount of 0 or more.');
+    return { group: group.slice(0, 60), line: c.line ? String(c.line).trim().slice(0, 80) : '', planned, create: c.create === true,
+      section: SECTION_KEYS.includes(c.section) ? c.section : 'spending', dueDay: Number.isInteger(c.dueDay) && c.dueDay >= 1 && c.dueDay <= 31 ? c.dueDay : undefined };
+  });
+  if (!started(mk)) startMonth(mk, prevStarted(mk));
+  const m = getMonth(mk), rep = { month: mk, changed: [], created: [], notFound: [] };
+  for (const c of rows) {
+    let g = m.groups.find(x => norm(x.name) === norm(c.group));
+    if (!g) { if (!c.create) { rep.notFound.push(c.group); continue; }
+      g = { id: 'g-' + slug(c.group) + '-' + uid().slice(-4), name: c.group, section: c.section, items: [] }; m.groups.push(g); m.groups = orderGroups(m.groups); rep.created.push('group ' + c.group); }
+    if (!c.line) { rep.notFound.push(`${g.name} (send the line — group totals are the sum of their lines)`); continue; }
+    const its = g.items.filter(i => norm(i.name) === norm(c.line));
+    if (its.length > 1) { rep.notFound.push(`${g.name} › ${c.line} (${its.length} lines share this name)`); continue; }
+    let it = its[0];
+    if (!it) { if (!c.create) { rep.notFound.push(`${g.name} › ${c.line}`); continue; }
+      it = { id: uid(), name: c.line, planned: 0, dueDay: null, paidOff: false, focus: false }; g.items.push(it); rep.created.push(`${g.name} › ${c.line}`); }
+    if (it.planned !== c.planned) { rep.changed.push(`${g.name} › ${it.name}: ${money(it.planned)} → ${money(c.planned)}`); it.planned = c.planned; }
+    if (c.dueDay !== undefined) it.dueDay = c.dueDay;
+  }
+  S.lastPlanUpdate = { at: new Date().toISOString(), month: mk, note: String(d.note || '').slice(0, 200), changed: rep.changed.slice(0, 60), created: rep.created.slice(0, 30), notFound: rep.notFound.slice(0, 30) };
+  save();
+  return rep;
+}
+
+/* =====================================================================
+   MIGRATION: previous build (state v1: categories, typed actuals) → v5
+   - Every category becomes a group (Debt → Debt section; Tithe/Giving →
+     Giving; Savings → Savings; the rest → Spending sub-groups).
+   - Each line's typed "actual" becomes an OPENING transaction assigned to
+     that line, so Spent/Remaining are right on day one.
+   - Where a category's planned amount is bigger than its lines' planned
+     total (Groceries, Eating Out), a catch-all line named after the
+     category carries the difference, and the zero-planned purchase lines
+     become transactions on it (EveryDollar style).
+   - December 2026 only: the $5 Crosspoint tithe is moved out of the
+     D'Lana Spending line into Giving › Crosspoint Tithe (spec, Dec 18).
+   ===================================================================== */
+function migrateV1(v1){
+  const out = blankState(); out.setupDone = true;
+  const notes = [];
+  const cats = arr(v1.categories);
+  const openingAt = (v1.lastUpdate && v1.lastUpdate.at) || v1.exportedAt || new Date().toISOString();
+  const openingDay = String(openingAt).slice(0, 10);
+  let n = 0;
+  for (const mk of Object.keys(obj(v1.months)).sort()) {
+    const m = obj(v1.months[mk]);
+    const date = mk === openingDay.slice(0, 7) ? openingDay : (mk < openingDay.slice(0, 7) ? lastDay(mk) : mk + '-01');
+    const groups = fixedGroups();
+    const G = sec => groups.find(g => g.section === sec);
+    const addItem = (g, name, planned) => { const it = { id: `${mk}-${slug(g.name)}-${slug(name)}-${++n}`, name: String(name).slice(0, 80), planned: int(planned), dueDay: null, paidOff: false, focus: false }; g.items.push(it); return it; };
+    const opening = (it, amount, merchant, kind) => { if (!amount) return null; const t = { id: `open-${mk}-${++n}`, month: mk, date, merchant: String(merchant).slice(0, 80), amount, kind: kind || 'expense',
+      source: 'bank', opening: true, splits: [{ itemId: it.id, amount }], note: 'Opening balance from the budget sheet', createdAt: openingAt, deleted: false }; out.tx.push(t); return t; };
+    for (const inc of arr(m.income)) { const it = addItem(G('income'), inc.name, inc.planned); opening(it, int(inc.actual), inc.name, 'income'); }
+    for (const c of cats) {
+      const cd = obj(obj(m.cats)[c.id]); const items = arr(cd.items);
+      const nn = norm(c.name);
+      const sec = /tithe|giving/.test(nn) ? 'giving' : /saving/.test(nn) ? 'savings' : /^debt/.test(nn) ? 'debt' : 'spending';
+      let g = sec === 'spending' ? null : G(sec);
+      if (!g) { g = { id: 'g-' + slug(c.name), name: c.name, section: 'spending', items: [] }; groups.push(g); }
+      const extra = int(cd.planned) - sum(items, i => int(i.planned));
+      let catchAll = null; const getCatch = () => catchAll || (catchAll = addItem(g, c.name, Math.max(0, extra)));
+      if (extra > 0) getCatch();
+      for (const i of items) {
+        if (extra > 0 && !i.planned && i.actual) opening(getCatch(), int(i.actual), i.name);
+        else { const it = addItem(g, i.name, i.planned); opening(it, int(i.actual), i.name); }
+      }
+      if (cd.loose && cd.imported == null) opening(getCatch(), int(cd.loose), c.name + ' (no line item)');
+      if (cd.imported != null) {
+        const diff = int(cd.imported) - sum(items, i => int(i.actual)) - int(cd.loose);
+        if (diff) { opening(getCatch(), diff, c.name + ' (bank total adjustment)'); notes.push(`${monthLabel(mk)} ${c.name}: the bank total differed from its lines by ${money(diff)}; added as an adjustment transaction.`); }
+      }
+      if (extra < 0) notes.push(`${monthLabel(mk)} ${c.name}: its lines plan ${money(-extra)} more than the category did; group planned now = the sum of its lines.`);
+    }
+    // Giving restored (Dec 2026): move the $5 Crosspoint tithe out of D'Lana Spending.
+    const give = G('giving');
+    const giveSpent = sum(out.tx.filter(t => t.month === mk && t.splits.some(s => give.items.some(i => i.id === s.itemId))), t => t.amount);
+    if (mk === '2026-12' && !giveSpent) {
+      let dl = null; for (const g of groups) for (const it of g.items) if (/^dlanaspending$/.test(norm(it.name))) dl = it;
+      const dt = dl && out.tx.find(t => t.opening && t.month === mk && t.splits[0].itemId === dl.id);
+      if (dt && dt.amount >= 500) {
+        dt.amount -= 500; dt.splits[0].amount -= 500;
+        const tithe = addItem(give, 'Crosspoint Tithe', 0);
+        opening(tithe, 500, 'Crosspoint Church');
+        notes.push('Giving restored: $5.00 Crosspoint tithe moved out of D\'Lana Spending into Giving › Crosspoint Tithe (spent total unchanged). Its planned amount is $0 until the sheet\'s Tithe planned is sent.');
+      }
+    }
+    if (!G('giving').items.length) { addItem(G('giving'), 'Crosspoint Tithe', 0); }
+    for (const r of arr(m.review)) out.tx.push({ id: 'rev-' + (r.id || ++n), source: 'bank', kind: 'expense', month: mk, date: r.date || date, merchant: r.merchant || 'Unknown', amount: int(r.amount),
+      splits: [], deleted: true, deletedReason: 'Old review-queue item (already inside the bank totals) — restore only if it was never counted', deletedAt: openingAt, createdAt: openingAt });
+    out.months[mk] = { started: true, groups: orderGroups(groups) };
+  }
+  // Balance from the latest month that has one.
+  const balMonth = Object.keys(obj(v1.months)).sort().reverse().find(k => v1.months[k] && v1.months[k].balance != null);
+  if (balMonth) out.bank = { available: int(v1.months[balMonth].balance), pending: null, asOf: (v1.lastUpdate && v1.lastUpdate.asOf) || openingAt, checkedAt: (v1.lastUpdate && v1.lastUpdate.at) || openingAt, at: openingAt };
+  // Radar → Look Ahead.
+  const catName = id => (cats.find(c => c.id === id) || {}).name || '';
+  out.lookAhead = arr(v1.radar).filter(r => r && r.status !== 'Dropped' && !r.addedTo).map(r => ({ id: r.id || uid(), title: String(r.title || 'Note').slice(0, 80), amount: r.est != null ? int(r.est) : null, groupName: catName(r.catId), note: r.note || '', createdAt: r.created || openingAt }));
+  // Receipts → logged expenses (photo stays keyed by the same id). Those from before the opening balance are already counted → Deleted bin.
+  for (const r of arr(v1.receipts)) {
+    if (!r || !r.id || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || '')) continue;
+    const mk = r.date.slice(0, 7), mm = out.months[mk];
+    let itemId = null;
+    if (mm) { const gname = catName(r.catId) || r.catName; const g = mm.groups.find(x => norm(x.name) === norm(gname)) || (/tithe|giving/.test(norm(gname)) ? mm.groups.find(x => x.section === 'giving') : null);
+      if (g) { const it = g.items.find(i => norm(i.name) === norm(r.itemName)) || (r.level === 'category' ? g.items.find(i => norm(i.name) === norm(g.name)) : null); if (it) itemId = it.id; } }
+    const before = r.date <= openingDay;
+    out.tx.push({ id: r.id, source: 'logged', kind: 'expense', month: mk, date: r.date, merchant: (r.itemName || r.note || 'Receipt').slice(0, 80), amount: int(r.amount), note: r.note || '',
+      splits: itemId ? [{ itemId, amount: int(r.amount) }] : [], receipt: { hasPhoto: !!r.hasPhoto, photoSent: r.status === 'Sent' }, createdAt: r.createdAt || openingAt,
+      deleted: before, deletedReason: before ? 'Receipt from before the opening balance (already counted there)' : null, deletedAt: before ? openingAt : null });
+  }
+  out.migrations.fromV1 = { at: new Date().toISOString(), openingAt };
+  const st = normalizeState(out);
+  const report = { months: {}, notes, balance: st.bank ? st.bank.available : null };
+  for (const mk of Object.keys(st.months)) { const c = calc(mk, st); report.months[mk] = { plannedIncome: c.plannedIncome, plannedOut: c.plannedOut, left: c.left, spentOut: c.spentOut, received: c.received }; }
+  return { state: st, report };
+}
+function offerMigration(v1, label, onDone){
+  let res; try { res = migrateV1(v1); } catch (e) { openSheet('Couldn\'t convert', `<p>${esc(e.message)}</p>`, [{ label: 'OK', cls: 'pri' }]); return; }
+  openSheet('Check the converted budget', `<p class="small">From ${esc(label)}:</p>${previewTable(res.report)}`, [
+    { label: 'Cancel' }, { label: 'Use this budget', cls: 'pri', onClick: () => { onDone(res.state); } }]);
+}
+
+/* ---------- backup import (REPLACE; accepts v5 backups, previous-build backups and the seed) ---------- */
+$('#fileBackup').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; ui.filePicking = false; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let d;
+    try { d = JSON.parse(rd.result); } catch (err) { openSheet('Import failed', '<p>That file isn\'t valid JSON.</p>', [{ label: 'OK', cls: 'pri' }]); return; }
+    if (!d || d.app !== APP_ID || d.kind !== 'backup') { openSheet('Import failed', '<p>That isn\'t a Cruz Family Budget backup file.</p>', [{ label: 'OK', cls: 'pri' }]); return; }
+    const warn = getCreds() ? ' <b>This phone is connected to cloud sync, so it also replaces the shared budget for both phones.</b>' : '';
+    const finish = st => { st.setupDone = true; delete st.kind; delete st.exportedAt; S = st; undoStack.length = 0; if (ui.cloud) ui.cloud.needsMigration = false; save(); ui.tab = 'today'; render(); toast('Budget restored.'); };
+    if (d.v === 2) {
+      const st = normalizeState(d);
+      if (!S.setupDone) finish(st);
+      else confirmSheet('Replace all data?', `This replaces everything with the backup from <b>${esc(fmtWhen(d.exportedAt))}</b>.${warn}`, 'Replace', true, () => finish(st));
+    } else offerMigration(d, `the file exported ${esc(fmtWhen(d.exportedAt))}`, st => { if (S.setupDone && warn) { confirmSheet('Replace all data?', 'This replaces everything with the converted file.' + warn, 'Replace', true, () => finish(st)); return false; } finish(st); });
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- event wiring ---------- */
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) { ui.tab = b.dataset.tab; render(); window.scrollTo(0, 0); } });
+$('#hdr').addEventListener('click', e => {
+  const m = e.target.closest('[data-mode]'); if (m) { ui.mode = m.dataset.mode; render(); return; }
+  const h = e.target.closest('[data-h]'); if (!h) return;
+  if (h.dataset.h === 'month') monthPicker();
+  else if (h.dataset.h === 'sync') syncButton();
+  else if (h.dataset.h === 'settings') { ui.tab = 'settings'; render(); window.scrollTo(0, 0); }
+});
+$('#view').addEventListener('click', e => {
+  if (e.target.closest('input,select,textarea,label.switch')) return;
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  e.stopPropagation();
+  const fn = A[el.dataset.act]; if (fn) fn(el.dataset, el);
+});
+$('#view').addEventListener('change', e => {
+  const el = e.target;
+  if (el.classList.contains('pin')) setPlanned(el.dataset.item, el.value);
+  else if (el.id === 'showPend') { ui.showPending = el.checked; const l = $('#txlist'); if (l) l.innerHTML = txListHTML(); }
+});
+$('#view').addEventListener('input', e => { if (e.target.id === 'txq') { ui.q = e.target.value; const l = $('#txlist'); if (l) l.innerHTML = txListHTML(); } });
+$('#view').addEventListener('keydown', e => { if (e.target.classList.contains('pin') && e.key === 'Enter') e.target.blur(); });
+window.addEventListener('storage', e => { if (e.key === STORE_KEY) { S = loadState(); render(); } });
+function monthPicker(){
+  const ks = new Set(startedMonths()); ks.add(monthKey(new Date())); ks.add(ui.month);
+  const last = [...ks].sort().pop(); ks.add(addMonths(last, 1));
+  const list = [...ks].sort().reverse();
+  openSheet('Choose a month', list.map(k => `<button type="button" class="choice" data-mk="${k}" style="margin:6px 0;padding:11px 14px"><b style="display:inline">${esc(monthLabel(k))}</b>
+    <span class="tiny muted"> ${started(k) ? (k === ui.month ? '· showing' : '') : '· not started'}</span></button>`).join(''), [{ label: 'Close' }]);
+  document.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { ui.month = b.dataset.mk; closeSheet(); render(); });
+}
+
+/* ===== Receipt photo storage (IndexedDB) + EXIF date — carried over from the configured build ===== */
+const IDB_NAME = 'cruzFamilyBudget', IDB_STORE = 'receiptPhotos';
+const MAX_W = 1400, MAX_H = 6000, JPEG_Q = 0.82;
+let _db = null;
+const photoURLs = new Map();
+let pendingPhoto = null;   // { blob, w, h, exifDate, url }
+
+function idb(){
+  if (_db) return Promise.resolve(_db);
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('this browser doesn\'t offer photo storage (IndexedDB). Private browsing can cause this.')); return; }
+    let rq;
+    try { rq = indexedDB.open(IDB_NAME, 1); } catch (e) { rej(e); return; }
+    rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains(IDB_STORE)) rq.result.createObjectStore(IDB_STORE); };
+    rq.onsuccess = () => { _db = rq.result; _db.onversionchange = () => { _db.close(); _db = null; }; res(_db); };
+    rq.onerror = () => rej(rq.error || new Error('photo storage could not be opened.'));
+    rq.onblocked = () => rej(new Error('photo storage is busy — close other tabs of this app and try again.'));
+  });
+}
+function idbDo(mode, fn){
+  return idb().then(db => new Promise((res, rej) => {
+    let tx;
+    try { tx = db.transaction(IDB_STORE, mode); } catch (e) { rej(e); return; }
+    let out; const r = fn(tx.objectStore(IDB_STORE));
+    if (r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out);
+    tx.onerror = () => rej(tx.error || new Error('photo storage error.'));
+    tx.onabort = () => rej(tx.error || new Error('photo storage was interrupted.'));
+  }));
+}
+const idbPut = (id, rec) => idbDo('readwrite', st => st.put(rec, id));
+const idbGet = id => idbDo('readonly', st => st.get(id));
+const idbDel = id => idbDo('readwrite', st => st.delete(id));
+const idbKeys = () => idbDo('readonly', st => st.getAllKeys());
+function photoErrMsg(e){
+  const n = e && e.name;
+  if (n === 'QuotaExceededError' || /quota/i.test(String(e && e.message))) return 'this phone has run out of storage space for the app.';
+  return (e && e.message) ? e.message : 'an unknown storage error happened.';
+}
+function wipePhotos(){
+  photoURLs.forEach(u => URL.revokeObjectURL(u)); photoURLs.clear();
+  try { if (_db) { _db.close(); _db = null; } indexedDB.deleteDatabase(IDB_NAME); } catch (e) {}
+}
+async function cleanOrphanPhotos(){
+  try { const keep = new Set(S.tx.map(t => t.id)); for (const k of await idbKeys()) if (!keep.has(k)) await idbDel(k); } catch (e) {}
+}
+async function photoURL(id){
+  if (photoURLs.has(id)) return photoURLs.get(id);
+  const rec = await idbGet(id);
+  if (!rec || !rec.data) return null;
+  const u = URL.createObjectURL(new Blob([rec.data], { type: rec.type || 'image/jpeg' }));
+  photoURLs.set(id, u); return u;
+}
+async function hydratePhotos(root){
+  for (const img of root.querySelectorAll('img[data-photo]')) {
+    let u = null;
+    try { u = await photoURL(img.dataset.photo); } catch (e) {}
+    if (!img.isConnected) continue;
+    if (u) img.src = u;
+    else { const d = document.createElement('div'); d.className = img.classList.contains('preview') ? 'nophoto' : ''; d.textContent = 'No photo on this phone'; img.replaceWith(d); }
+  }
+}
+function requestPersist(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
+
+/* --- EXIF capture date (DateTimeOriginal → DateTimeDigitized → DateTime) --- */
+function exifDate(buf){
+  try {
+    const v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o + 4 <= v.byteLength) {
+      const mk = v.getUint16(o);
+      if ((mk & 0xFF00) !== 0xFF00) return null;
+      if (mk === 0xFFDA || mk === 0xFFD9) return null;
+      const len = v.getUint16(o + 2);
+      if (mk === 0xFFE1 && o + 10 < v.byteLength && v.getUint32(o + 4) === 0x45786966) return tiffDate(v, o + 10);
+      o += 2 + len;
+    }
+  } catch (e) {}
+  return null;
+}
+function tiffDate(v, t){
+  const le = v.getUint16(t) === 0x4949;
+  const u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+  const ifd = off => { const tags = {}; const n = u16(t + off); for (let i = 0; i < n; i++) { const e = t + off + 2 + i * 12; tags[u16(e)] = { cnt: u32(e + 4), at: e + 8 }; } return tags; };
+  const str = e => { const p = e.cnt > 4 ? t + u32(e.at) : e.at; let s = ''; for (let i = 0; i < Math.min(e.cnt, 32); i++) { const c = v.getUint8(p + i); if (!c) break; s += String.fromCharCode(c); } return s; };
+  const ifd0 = ifd(u32(t + 4));
+  let d = null;
+  if (ifd0[0x8769]) { const sub = ifd(u32(ifd0[0x8769].at)); if (sub[0x9003]) d = str(sub[0x9003]); else if (sub[0x9004]) d = str(sub[0x9004]); }
+  if (!d && ifd0[0x0132]) d = str(ifd0[0x0132]);
+  const m = /^(\d{4}):(\d{2}):(\d{2})/.exec(d || '');
+  if (!m || m[1] === '0000' || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null;
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function fmtDay(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : esc(s); }
+const monthOf = d => String(d).slice(0, 7);
+
+async function processPhoto(file){
+  let exif = null;
+  try { exif = exifDate(await file.slice(0, 256 * 1024).arrayBuffer()); } catch (e) {}
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That photo couldn\'t be opened. Please try again.')); i.src = src; });
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    if (!w0 || !h0) throw new Error('That photo couldn\'t be read. Please try again.');
+    const scale = Math.min(1, MAX_W / w0, MAX_H / h0);
+    const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', JPEG_Q));
+    c.width = c.height = 0;
+    if (!blob) throw new Error('The photo couldn\'t be prepared — this phone may be low on memory. Please try again.');
+    return { blob, w, h, exifDate: exif };
+  } finally { URL.revokeObjectURL(src); }
+}
+
+function clearPending(){ if (pendingPhoto && pendingPhoto.url) URL.revokeObjectURL(pendingPhoto.url); pendingPhoto = null; }
+
+/* ---------- receipts → logged expenses ---------- */
+function A_captureReceipt(){ const i = $('#fileReceipt'); i.value = ''; ui.filePicking = true; i.click(); }
+$('#fileReceipt').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; ui.filePicking = false;
+  if (!f) return;
+  processPhoto(f).then(p => { clearPending(); p.url = URL.createObjectURL(p.blob); pendingPhoto = p; receiptPreview(); })
+    .catch(err => openSheet('Photo problem', `<p>${esc(err.message)}</p>`, [{ label: 'OK', cls: 'pri' }]));
+});
+$('#fileReceipt').addEventListener('cancel', () => { ui.filePicking = false; });
+function receiptPreview(){
+  openSheet('Check the photo', `<img class="preview" src="${pendingPhoto.url}" alt="Receipt photo"><p class="tiny muted">Make sure the whole receipt — store, date and total — is readable.</p>`, [
+    { label: 'Cancel', onClick: () => clearPending() },
+    { label: 'Retake', onClick: () => { A_captureReceipt(); } },
+    { label: 'Use photo', cls: 'pri', onClick: () => { txForm(null, pendingPhoto); return false; } }]);
+}
+async function saveReceiptTx(nt, ph){
+  let stored = false, err = null;
+  try { await idbPut(nt.id, { type: 'image/jpeg', data: await ph.blob.arrayBuffer(), w: ph.w, h: ph.h, savedAt: new Date().toISOString() }); stored = true; requestPersist(); }
+  catch (e) { err = e; }
+  const commit = withPhoto => {
+    nt.receipt = { hasPhoto: withPhoto, photoSent: false };
+    pushUndo(`Logged ${nt.merchant}`); S.tx.push(nt); tryMatchLogged(nt); repairLinks(S);
+    if (!save()) { S.tx = S.tx.filter(t => t.id !== nt.id); if (withPhoto) idbDel(nt.id).catch(() => {});
+      openSheet('Not saved', '<p><b>This phone\'s app storage is full</b>, so the expense could not be saved. Keep the paper receipt.</p>', [{ label: 'OK', cls: 'pri', onClick: () => clearPending() }]); return; }
+    clearPending(); closeSheet(); ui.tab = 'tx'; ui.month = nt.month; render(); toast(withPhoto ? `Logged ${nt.merchant} with its receipt.` : `Logged ${nt.merchant} without the photo.`, true);
+  };
+  if (stored) commit(true);
+  else openSheet('Photo not saved', `<p><b>The receipt photo couldn't be stored:</b> ${esc(photoErrMsg(err))}</p><p>You can still log the expense without the photo (keep the paper receipt), or cancel, free up space and try again.</p>`,
+    [{ label: 'Cancel', onClick: () => clearPending() }, { label: 'Log without photo', cls: 'pri', onClick: () => { commit(false); return false; } }]);
+}
+function deletePhoto(t){
+  confirmSheet('Delete this photo?', 'The photo is removed from this phone. The expense stays.', 'Delete photo', true, async () => {
+    try { await idbDel(t.id); } catch (e) { toast('Could not delete the photo: ' + photoErrMsg(e)); return; }
+    const u = photoURLs.get(t.id); if (u) { URL.revokeObjectURL(u); photoURLs.delete(t.id); }
+    t.receipt.hasPhoto = false; t.receipt.photoDeleted = true; save(); render(); toast('Photo deleted.');
+  });
+}
+function abToB64(buf){ const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+function downloadBlob(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+async function exportPhotosFlow(){
+  const list = S.tx.filter(t => t.receipt && t.receipt.hasPhoto && !t.receipt.photoSent && !t.deleted);
+  if (!list.length) { toast('No receipt photos waiting to be sent.'); return; }
+  const out = [];
+  for (const t of list) {
+    let photo = null; try { const rec = await idbGet(t.id); if (rec && rec.data) photo = { mimeType: rec.type || 'image/jpeg', width: rec.w, height: rec.h, base64: abToB64(rec.data) }; } catch (e) {}
+    if (!photo) continue;
+    out.push({ id: t.id, month: t.month, date: t.date, merchant: t.merchant, amount: t.amount / 100,
+      lines: t.splits.map(s => ({ line: lineName(t.month, s.itemId), amount: s.amount / 100 })), note: t.note || '', photo });
+  }
+  if (!out.length) { toast('Those photos aren\'t on this phone.'); return; }
+  const name = `cruz-receipts-${today()}.json`;
+  const blob = new Blob([JSON.stringify({ app: APP_ID, kind: 'receipts', exportedAt: new Date().toISOString(), count: out.length, receipts: out }, null, 1)], { type: 'application/json' });
+  const file = (typeof File === 'function') ? new File([blob], name, { type: 'application/json' }) : null;
+  const canShare = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+  const markSent = () => confirmSheet('Mark photos as sent?', `Did ${out.length} receipt photo${out.length === 1 ? '' : 's'} reach Colin? They're left out of future exports and can then be deleted from this phone.`, 'Mark as sent', false, () => {
+    const ids = new Set(out.map(o => o.id)); S.tx.forEach(t => { if (ids.has(t.id)) t.receipt.photoSent = true; }); save(); render(); });
+  const acts = [{ label: 'Cancel' }, { label: 'Save file', onClick: () => { downloadBlob(blob, name); setTimeout(markSent, 400); return false; } }];
+  if (canShare) acts.push({ label: 'Share…', cls: 'pri', onClick: () => { ui.filePicking = true;
+    navigator.share({ files: [file], title: 'Cruz family receipts' }).then(() => { ui.filePicking = false; markSent(); })
+      .catch(err => { ui.filePicking = false; if (err && err.name === 'AbortError') closeSheet(); else { downloadBlob(blob, name); markSent(); } }); return false; } });
+  openSheet('Receipt photos ready', `<p><b>${out.length}</b> photo${out.length === 1 ? '' : 's'} · ${(blob.size / 1048576).toFixed(1)} MB</p>`, acts);
+}
+
+/* =====================================================================
+   CLOUD SYNC (Supabase REST, no SDK, no other hosts)
+   - v5 state lives in households.state_v2 (+ version_v2). The previous
+     build keeps using households.state, so both run side by side.
+   - Household credentials are shared with the previous build
+     ('cruzFamilyBudget.sync'); v5 sync bookkeeping lives in its own key.
+   - 3-way merge per month-group-line, per transaction and per Look Ahead
+     note against the last-synced copy; match links are repaired after.
+   - Inbox: budget_inbox rows (kind 'plan' then 'bank') are claimed
+     atomically by one phone and applied.
+   ===================================================================== */
+const SYNC_KEY = 'cruzFamilyBudget.sync';          // { householdId, key } — shared with the previous build
+const META_KEY = 'cruzFamilyBudget.sync2';
+const BASE_KEY = 'cruzFamilyBudget.syncBase2';
+const PRESYNC_KEY = 'cruzFamilyBudget.preSync2';
+const sync = { busy: false, again: false, status: 'disconnected', err: null, timer: null };
+
+function syncConfigured(){ return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE_URL) && !!SUPABASE_ANON_KEY && !/^YOUR-|^__/.test(SUPABASE_ANON_KEY); }
+function getCreds(){ try { const r = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); return r && r.householdId && r.key ? { householdId: r.householdId, key: r.key } : null; } catch (e) { return null; } }
+function getMeta(){ try { return Object.assign({ baseVersion: -1, dirty: false, rev: 0 }, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch (e) { return { baseVersion: -1, dirty: false, rev: 0 }; } }
+function setMeta(m){ try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
+function clearSyncKeys(){ try { [SYNC_KEY, META_KEY, BASE_KEY].forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+function getBase(){ try { return JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); } catch (e) { return null; } }
+function setBaseRaw(json){ try { localStorage.setItem(BASE_KEY, json); } catch (e) {} }
+function deviceId(){
+  let d = null; try { d = localStorage.getItem('cruzFamilyBudget.device'); } catch (e) {}
+  if (!d) { d = 'phone-' + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('cruzFamilyBudget.device', d); } catch (e) {} }
+  return d;
+}
+function markDirty(){
+  if (!getCreds()) return;
+  const m = getMeta(); m.dirty = true; m.rev = (m.rev || 0) + 1; setMeta(m);
+  clearTimeout(sync.timer); sync.timer = setTimeout(() => runSync(), 1500);
+}
+function whenShort(iso){
+  if (!iso) return ''; const { d, dateOnly } = parseWhen(iso); if (isNaN(d)) return '';
+  if (dateOnly) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date().toDateString() === d.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function syncText(){
+  const meta = getMeta();
+  if (!syncConfigured()) return 'Cloud sync not set up';
+  if (!getCreds()) return 'Not connected';
+  if (sync.status === 'syncing') return 'Syncing…';
+  if (sync.status === 'offline') return 'Offline — saved here' + (meta.lastSyncAt ? ` · synced ${whenShort(meta.lastSyncAt)}` : '');
+  if (sync.status === 'error') return 'Sync problem: ' + (sync.err || 'unknown');
+  if (meta.lastSyncAt) return `Synced ${whenShort(meta.lastSyncAt)}` + (meta.dirty ? ' · changes waiting' : '');
+  return 'Connected';
+}
+function bankText(){ return S.bank && S.bank.checkedAt ? `Bank checked ${whenShort(S.bank.checkedAt)}` : 'No bank check yet'; }
+function updateSyncUI(){
+  const t = syncText(), b = bankText();
+  document.querySelectorAll('.syncline').forEach(el => { el.textContent = t; });
+  document.querySelectorAll('.bankline').forEach(el => { el.textContent = b; });
+}
+function setStatus(st, err){ sync.status = st; sync.err = err || null; updateSyncUI(); }
+
+async function api(method, path, body, extra){
+  const c = getCreds();
+  const headers = { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Accept: 'application/json', 'x-household-key': c ? c.key : '' };
+  if (/^eyJ/.test(SUPABASE_ANON_KEY)) headers.Authorization = 'Bearer ' + SUPABASE_ANON_KEY;
+  Object.assign(headers, extra || {});
+  let res;
+  try { res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method, headers, body, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+  catch (e) { const er = new Error('offline'); er.offline = true; throw er; }
+  if (!res.ok) {
+    let msg = '', code = ''; try { const j = await res.json(); msg = j.message || j.hint || ''; code = j.code || ''; } catch (e) {}
+    const er = new Error(`server answered ${res.status}${msg ? ' — ' + msg : ''}`); er.status = res.status; er.code = code; throw er;
+  }
+  const t = await res.text(); return t ? JSON.parse(t) : null;
+}
+const pullV2 = c => api('GET', `households?id=eq.${c.householdId}&select=state_v2,version_v2`);
+const pullV1 = c => api('GET', `households?id=eq.${c.householdId}&select=state`);
+
+/* ---- 3-way merge ---- */
+const jsn = x => JSON.stringify(x === undefined ? null : x);
+const same = (a, b) => jsn(a) === jsn(b);
+const pick3 = (b, l, r) => same(l, b) ? r : l;
+function mergeKeyed(b, l, r, fn){
+  b = b || {}; l = l || {}; r = r || {}; const out = {};
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) {
+    const hb = k in b, hl = k in l, hr = k in r;
+    if (hl && hr) out[k] = fn ? fn(b[k], l[k], r[k]) : pick3(b[k], l[k], r[k]);
+    else if (hl) { if (hb && same(l[k], b[k])) continue; out[k] = l[k]; }
+    else { if (hb && same(r[k], b[k])) continue; out[k] = r[k]; }
+  }
+  return out;
+}
+const byId = a => Object.fromEntries((a || []).map(x => [x.id, x]));
+function mergeList(b, l, r, fn){
+  const m = mergeKeyed(byId(b), byId(l), byId(r), fn); const seen = new Set(), out = [];
+  for (const x of [...(r || []), ...(l || [])]) if (!seen.has(x.id) && m[x.id]) { seen.add(x.id); out.push(m[x.id]); }
+  return out;
+}
+function mergeGroup(b, l, r){
+  b = b || {};
+  const head = pick3({ name: b.name, section: b.section }, { name: l.name, section: l.section }, { name: r.name, section: r.section });
+  return { id: r.id, name: head.name, section: head.section, items: mergeList(b.items, l.items, r.items) };
+}
+function mergeMonth(b, l, r){ b = b || {}; return { started: !!(l.started || r.started), groups: orderGroups(mergeList(b.groups, l.groups, r.groups, mergeGroup)) }; }
+const newer = (a, b, k) => !a ? (b || null) : !b ? a : ((a[k] || '') >= (b[k] || '') ? a : b);
+function mergeStates(b, l, r){
+  b = b || {};
+  return Object.assign({}, r, {
+    setupDone: !!(l.setupDone || r.setupDone),
+    months: mergeKeyed(b.months, l.months, r.months, mergeMonth),
+    tx: mergeList(b.tx, l.tx, r.tx),
+    lookAhead: mergeList(b.lookAhead, l.lookAhead, r.lookAhead),
+    bank: newer(l.bank, r.bank, 'at'),
+    bankKeys: Object.assign({}, r.bankKeys, l.bankKeys),
+    lastPlanUpdate: newer(l.lastPlanUpdate, r.lastPlanUpdate, 'at'),
+    lastBankPush: newer(l.lastBankPush, r.lastBankPush, 'at'),
+    migrations: Object.assign({}, r.migrations, l.migrations),
+    settings: pick3(b.settings, l.settings, r.settings)
+  });
+}
+
+/* ---- sync cycle ---- */
+function sheetBusy(){ return !$('#sheet').hidden || !!pendingPhoto || document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('pin'); }
+async function pullAndMerge(){
+  const c = getCreds();
+  const rows = await pullV2(c);
+  if (!rows || !rows.length) throw new Error('this phone\'s household code was not accepted');
+  const row = rows[0], meta = getMeta();
+  if (row.version_v2 === meta.baseVersion && row.state_v2 != null) return;
+  if (row.state_v2 == null) {
+    if (S.setupDone && meta.seed) { meta.baseVersion = row.version_v2; meta.dirty = true; setMeta(meta); return; }   // this phone is seeding the new budget
+    if (!ui.cloud || !ui.cloud.needsMigration) { ui.cloud = { needsMigration: true, preview: null, version: row.version_v2 }; loadMigrationPreview(); }
+    const e = new Error('the new budget hasn\'t been set up in the cloud yet'); e.quiet = true; throw e;
+  }
+  ui.cloud = null;
+  const remote = normalizeState(row.state_v2);
+  const merged = meta.dirty && S.setupDone ? normalizeState(mergeStates(getBase(), JSON.parse(JSON.stringify(S)), remote)) : remote;
+  S = merged; writeLocal(); undoStack.length = 0;
+  setBaseRaw(JSON.stringify(row.state_v2));
+  const m2 = getMeta(); m2.baseVersion = row.version_v2; m2.dirty = meta.dirty && S.setupDone && !same(merged, remote); setMeta(m2);
+  render();
+}
+async function pushState(){
+  const c = getCreds(), meta = getMeta(), sentRev = meta.rev || 0, snap = JSON.stringify(S);
+  const rows = await api('PATCH', `households?id=eq.${c.householdId}&version_v2=eq.${meta.baseVersion}&select=version_v2`,
+    `{"state_v2":${snap},"updated_by":${JSON.stringify(deviceName() || deviceId())}}`, { Prefer: 'return=representation' });
+  if (!rows || !rows.length) return false;
+  setBaseRaw(snap);
+  const m2 = getMeta(); m2.baseVersion = rows[0].version_v2; m2.seed = false; if ((m2.rev || 0) === sentRev) m2.dirty = false; setMeta(m2);
+  return true;
+}
+async function drainInbox(){
+  const c = getCreds();
+  const rows = (await api('GET', `budget_inbox?household_id=eq.${c.householdId}&applied_at=is.null&order=id.asc&select=id,kind,payload,created_at`)) || [];
+  rows.sort((a, b) => (a.kind === 'plan' ? 0 : 1) - (b.kind === 'plan' ? 0 : 1) || a.id - b.id);   // plans first, so new lines exist before transactions land
+  const out = { plans: [], banks: [] };
+  for (const row of rows) {
+    const claimed = await api('PATCH', `budget_inbox?id=eq.${row.id}&applied_at=is.null&select=id`, JSON.stringify({ applied_at: new Date().toISOString(), applied_by: deviceName() || deviceId() }), { Prefer: 'return=representation' });
+    if (!claimed || !claimed.length) continue;
+    let rep = null, err = null;
+    try { pushUndo(row.kind === 'plan' ? 'Plan update from the sheet' : 'Bank update'); rep = row.kind === 'plan' ? applyPlanPush(row.payload) : applyBankPush(row.payload); (row.kind === 'plan' ? out.plans : out.banks).push(rep); }
+    catch (e) { err = e; undoStack.pop(); }
+    const note = err ? { error: String(err.message).slice(0, 500) } : (rep && rep.notFound && rep.notFound.length ? { error: 'Applied; not found or ambiguous: ' + rep.notFound.join('; ').slice(0, 450) } : null);
+    if (err) { const m = getMeta(); m.lastRefused = { kind: row.kind, at: row.created_at, msg: err.message }; setMeta(m); }
+    if (note) { try { await api('PATCH', `budget_inbox?id=eq.${row.id}`, JSON.stringify(note), { Prefer: 'return=minimal' }); } catch (e2) {} }
+  }
+  undoStack.length = 0;   // inbox changes aren't user edits; keep undo for the family's own fixes
+  if (out.plans.length || out.banks.length) {
+    const msgs = [];
+    if (out.plans.length) { const n = sum(out.plans, r => r.changed.length + r.created.length); msgs.push(`Plan updated from the sheet (${n} change${n === 1 ? '' : 's'})`); }
+    if (out.banks.length) { const r = { matched: sum(out.banks, x => x.matched), needs: sum(out.banks, x => x.needs), suggested: sum(out.banks, x => x.suggested) };
+      msgs.push(`Bank update: ${r.matched} matched${r.suggested ? `, ${r.suggested} to confirm` : ''}${r.needs ? `, ${r.needs} need assignment` : ''}`); }
+    render(); toast(msgs.join(' · ') + '.');
+    return true;
+  }
+  return false;
+}
+async function refreshRequest(){
+  const c = getCreds();
+  try { const rows = await api('GET', `sync_requests?household_id=eq.${c.householdId}&order=id.desc&limit=1&select=id,requested_at,status,done_at,done_note`);
+    const m = getMeta(); m.lastRequest = rows && rows[0] || null; setMeta(m); } catch (e) {}
+}
+async function runSync(manual){
+  if (!syncConfigured() || !getCreds()) { updateSyncUI(); return false; }
+  if (sync.busy) { sync.again = true; return false; }
+  if (navigator.onLine === false) { setStatus('offline'); return false; }
+  if (sheetBusy()) { clearTimeout(sync.timer); sync.timer = setTimeout(() => runSync(), 4000); return false; }
+  sync.busy = true; setStatus('syncing');
+  let ok = false;
+  try {
+    let applied = false;
+    for (let i = 0; i < 4; i++) {
+      await pullAndMerge();
+      if (i === 0 && S.setupDone) applied = await drainInbox();
+      if (!getMeta().dirty) break;
+      if (await pushState()) break;
+      if (i === 3) throw new Error('kept colliding with the other phone — will retry');
+    }
+    await refreshRequest();
+    const m = getMeta(); m.lastSyncAt = new Date().toISOString(); setMeta(m);
+    setStatus('ok'); ok = true;
+    if (manual === true && !applied) toast('Synced.');
+  } catch (e) {
+    if (e.quiet) { setStatus('ok'); render(); }
+    else setStatus(e.offline ? 'offline' : 'error', e.offline ? null : e.message);
+  } finally {
+    sync.busy = false;
+    if (sync.again) { sync.again = false; clearTimeout(sync.timer); sync.timer = setTimeout(() => runSync(), 800); }
+  }
+  return ok;
+}
+
+/* ---- the Sync button: (a) cloud sync now, (b) file a bank-check request for Colin ---- */
+async function syncButton(){
+  if (!getCreds()) { toast(syncConfigured() ? 'Connect cloud sync in Settings first.' : 'Cloud sync isn\'t set up in this copy of the app.'); return; }
+  const synced = await runSync(true);
+  let msg;
+  try {
+    const c = getCreds();
+    const open = await api('GET', `sync_requests?household_id=eq.${c.householdId}&status=eq.open&order=id.desc&limit=1&select=id,requested_at,status`);
+    if (open && open.length) msg = `Bank check already requested at ${whenShort(open[0].requested_at)} — Colin's bridge will pick it up.`;
+    else {
+      await api('POST', 'sync_requests?select=id,requested_at,status', JSON.stringify({ household_id: c.householdId, requested_by: deviceName() || deviceId(),
+        note: 'Check Capital One, update the Cruz Family Budget sheet, push fresh numbers.' }), { Prefer: 'return=representation' });
+      msg = 'Bank check requested. Colin\'s 2-hour bridge (7 AM–9 PM) picks it up; a word in chat gets it done right away.';
+      const to = (S.settings.requestEmail || '').trim();
+      if (to) setTimeout(() => { window.location.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Budget app sync request') +
+        '&body=' + encodeURIComponent('Please check Capital One, update the Cruz Family Budget sheet and push fresh numbers to the app.\n\nRequested from the app at ' + new Date().toLocaleString('en-US') + '.'); }, 600);
+    }
+    await refreshRequest();
+  } catch (e) { msg = e.offline ? 'Offline — the bank-check request couldn\'t be filed. Try again with a signal.' : 'Couldn\'t file the bank-check request: ' + e.message; }
+  toast((synced ? 'Synced. ' : '') + msg);
+  render();
+}
+
+/* ---- moving the cloud budget to the new format ---- */
+async function loadMigrationPreview(){
+  try {
+    const rows = await pullV1(getCreds()); const v1 = rows && rows[0] && rows[0].state;
+    if (!v1) { ui.cloud.preview = null; ui.cloud.noV1 = true; render(); return; }
+    const res = migrateV1(v1); ui.cloud.preview = res.report; ui.cloud.state = res.state; render();
+  } catch (e) { setStatus('error', e.message); }
+}
+async function migrateCloud(){
+  if (!ui.cloud || !ui.cloud.state) return;
+  try { const rows = await pullV2(getCreds()); if (rows && rows[0] && rows[0].state_v2 != null) { ui.cloud = null; const m = getMeta(); m.baseVersion = -1; m.dirty = false; setMeta(m); await runSync(); render(); toast('The other phone already moved the budget — loaded it.'); return; }
+    const m = getMeta(); m.baseVersion = rows[0].version_v2; m.dirty = true; m.seed = true; m.rev = (m.rev || 0) + 1; setMeta(m);
+  } catch (e) { toast('Couldn\'t reach the cloud: ' + e.message); return; }
+  S = ui.cloud.state; ui.cloud = null; writeLocal(); ui.tab = 'today'; render();
+  await runSync(true);
+}
+
+/* ---- connecting a phone ---- */
+function parseCode(code){
+  const m = /^cfb1\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([0-9a-f]{32})$/i.exec(String(code || '').trim());
+  return m ? { householdId: m[1].toLowerCase(), key: m[2].toLowerCase() } : null;
+}
+function connectSheet(prefill){
+  if (!syncConfigured()) { toast('Cloud sync isn\'t configured in this copy of the app.'); return; }
+  openSheet('Connect to the family cloud budget', `<p class="small">Paste the household connection code (it starts with <b>cfb1.</b>). You only do this once per phone.</p>
+    <label class="fld"><span>Household connection code</span><input type="text" name="code" value="${esc(prefill || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120"></label>`,
+    [{ label: 'Cancel' }, { label: 'Connect', cls: 'pri', onClick: f => { doConnect(f.elements.code.value); return false; } }]);
+}
+async function doConnect(code){
+  const c = parseCode(code);
+  if (!c) { toast('That doesn\'t look like a household connection code.'); return; }
+  if (navigator.onLine === false) { toast('You\'re offline — connect when you have a signal.'); return; }
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify({ householdId: c.householdId, key: c.key, baseVersion: -1, dirty: false, rev: 0 })); } catch (e) {}
+  setMeta({ baseVersion: -1, dirty: false, rev: 0 });
+  let rows;
+  try { rows = await pullV2(c); }
+  catch (e) { clearSyncKeys(); openSheet('Could not connect', `<p>${esc(e.offline ? 'No connection to the server — check your signal and try again.' : e.message)}</p>`, [{ label: 'OK', cls: 'pri' }]); return; }
+  if (!rows || !rows.length) { clearSyncKeys(); openSheet('Code not accepted', '<p>That household code wasn\'t accepted. Check that it was copied completely.</p>', [{ label: 'OK', cls: 'pri' }]); return; }
+  const row = rows[0];
+  if (S.setupDone) { try { localStorage.setItem(PRESYNC_KEY, JSON.stringify(S)); } catch (e) {} }
+  closeSheet();
+  if (row.state_v2 == null) {
+    if (S.setupDone) {   // this phone already holds a v5 budget: offer it as the starting point
+      const mk = startedMonths().pop(), t = mk ? calc(mk) : null;
+      openSheet('Start the cloud budget from this phone?', `<p>The family cloud budget hasn't been set up in the new format. This phone's budget can be the starting point for both phones:</p>
+        ${t ? `<div class="kv"><span>${esc(monthLabel(mk))} planned income</span><span class="num">${money(t.plannedIncome)}</span></div><div class="kv"><span>Planned out</span><span class="num">${money(t.plannedOut)}</span></div><div class="kv"><span>Spent</span><span class="num">${money(t.spentOut)}</span></div>` : ''}`,
+        [{ label: 'Cancel', onClick: () => { clearSyncKeys(); updateSyncUI(); } },
+         { label: 'Upload as starting point', cls: 'pri', onClick: () => { const m = getMeta(); m.baseVersion = row.version_v2; m.dirty = true; m.seed = true; m.rev = 1; setMeta(m); closeSheet(); runSync(true); render(); return false; } }]);
+      return;
+    }
+    ui.cloud = { needsMigration: true, preview: null, version: row.version_v2 }; render(); loadMigrationPreview(); return;
+  }
+  // Cloud already has the new budget: land on it, keeping logged expenses and Look Ahead notes that exist only on this phone.
+  const remote = normalizeState(row.state_v2);
+  const rIds = new Set(remote.tx.map(t => t.id)), rLa = new Set(remote.lookAhead.map(x => x.id));
+  const addTx = S.setupDone ? S.tx.filter(t => t.source === 'logged' && !rIds.has(t.id)) : [];
+  const addLa = S.setupDone ? S.lookAhead.filter(x => !rLa.has(x.id)) : [];
+  for (const t of addTx) { if (!t.splits.every(s => findItem(t.month, s.itemId, remote))) t.splits = []; remote.tx.push(t); }
+  remote.lookAhead = remote.lookAhead.concat(addLa);
+  S = normalizeState(remote); writeLocal(); setBaseRaw(JSON.stringify(row.state_v2));
+  const m = getMeta(); m.baseVersion = row.version_v2; m.dirty = !!(addTx.length || addLa.length); m.rev = m.dirty ? 1 : 0; setMeta(m);
+  ui.tab = 'today'; render(); runSync();
+  openSheet('Connected', `<p>This phone now uses the shared family budget.</p>${addTx.length || addLa.length ? `<p class="small">Kept from this phone and added: <b>${addTx.length}</b> logged expense${addTx.length === 1 ? '' : 's'} and <b>${addLa.length}</b> Look Ahead note${addLa.length === 1 ? '' : 's'}.</p>` : ''}`, [{ label: 'OK', cls: 'pri' }]);
+}
+function syncSettingsCard(){
+  if (!syncConfigured()) return `<div class="card"><h2>Cloud sync</h2><p class="small muted" style="margin:0">Cloud sync isn't configured in this copy of the app.</p></div>`;
+  const c = getCreds(), meta = getMeta();
+  return `<div class="card"><h2>Cloud sync</h2>
+    <div class="kv"><span>Last cloud sync</span><span class="syncline">${esc(syncText())}</span></div>
+    <div class="kv"><span>Last bank check</span><span class="bankline">${esc(bankText())}</span></div>
+    ${meta.lastRefused ? `<div class="small over">A ${meta.lastRefused.kind === 'plan' ? 'plan' : 'bank'} update sent ${esc(whenShort(meta.lastRefused.at))} was refused: ${esc(meta.lastRefused.msg)}</div>` : ''}
+    ${S.lastPlanUpdate ? `<div class="tiny muted" style="margin-top:6px">Last plan update from the sheet ${esc(whenShort(S.lastPlanUpdate.at))}: ${S.lastPlanUpdate.changed.length} changed${S.lastPlanUpdate.notFound.length ? `; not found: ${esc(S.lastPlanUpdate.notFound.join(', '))}` : ''}</div>` : ''}
+    ${c ? `<div class="row" style="margin-top:8px"><button class="btn pri grow" data-act="syncNow">Sync now</button><button class="btn danger grow" data-act="disconnectSync">Disconnect</button></div>`
+        : `<button class="btn pri block" data-act="connectSync">Connect this phone</button>`}</div>`;
+}
+function onAppReady(){
+  if (ui.pendingConnect && syncConfigured()) { const c = ui.pendingConnect; ui.pendingConnect = null; if (!getCreds()) { connectSheet(c); return; } }
+  runSync();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !ui.locked) runSync(); });
+window.addEventListener('online', () => runSync());
+window.addEventListener('offline', () => { if (getCreds()) setStatus('offline'); });
+setInterval(() => { if (document.visibilityState === 'visible' && getCreds() && !ui.locked) runSync(); }, 120000);
+
+/* ===== Passcode lock — carried over unchanged from the configured build ===== */
+/* =====================================================================
+   PASSCODE LOCK
+   - Stored under its own key (never inside backups). Only a salted
+     PBKDF2-SHA256 hash is kept — never the passcode itself.
+   - No recovery: forgetting it means wiping this phone's app data.
+   ===================================================================== */
+const LOCK_KEY = 'cruzFamilyBudget.lock';
+const PBKDF2_ITER = 210000;
+function getLock(){ try { const r = localStorage.getItem(LOCK_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function setLock(l){ try { if (l) localStorage.setItem(LOCK_KEY, JSON.stringify(l)); else localStorage.removeItem(LOCK_KEY); } catch (e) { toast('Could not save passcode settings.'); } }
+function hasLock(){ const l = getLock(); return !!(l && l.hash); }
+const b64 = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function cryptoOK(){ return !!(window.crypto && crypto.subtle && crypto.getRandomValues); }
+async function derive(code, salt, iter){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256));
+}
+async function makeLock(code){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { v: 1, alg: 'PBKDF2-SHA256', iter: PBKDF2_ITER, salt: b64(salt), hash: await derive(code, salt, PBKDF2_ITER), len: code.length, fails: 0, until: 0 };
+}
+function sameStr(a, b){ if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+/* Returns true / false, and applies a growing wait after repeated wrong tries. */
+async function checkCode(code){
+  const l = getLock(); if (!l || !l.hash) return true;
+  const ok = sameStr(await derive(code, unb64(l.salt), l.iter), l.hash);
+  if (ok) { l.fails = 0; l.until = 0; }
+  else { l.fails = (l.fails || 0) + 1; if (l.fails >= 5) l.until = Date.now() + Math.min(15 * 60, 30 * Math.pow(2, l.fails - 5)) * 1000; }
+  setLock(l);
+  return ok;
+}
+function lockWait(){ const l = getLock(); return l && l.until ? Math.max(0, Math.ceil((l.until - Date.now()) / 1000)) : 0; }
+
+/* ---- keypad overlay ---- */
+let pad = null, padTimer = null;
+function showPad(o){ pad = { o, code: '', err: o.err || '', busy: false, shake: false, wipe: false }; drawPad(); }
+function closeLockOverlay(){ pad = null; clearInterval(padTimer); const el = $('#lock'); el.hidden = true; el.innerHTML = ''; }
+function fmtWait(s){ return s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' sec'; }
+function drawPad(){
+  const el = $('#lock'); el.hidden = false;
+  clearInterval(padTimer);
+  if (!pad) return;
+  if (pad.wipe) { drawWipe(); return; }
+  const o = pad.o;
+  const waitFn = o.waitFn || lockWait;
+  const wait = o.verify ? waitFn() : 0;
+  if (wait) padTimer = setInterval(() => { if (!waitFn()) { pad.err = ''; } drawPad(); }, 1000);
+  const slots = o.autoLen || 6;
+  let dots = '';
+  for (let i = 0; i < slots; i++) dots += `<span class="dot ${i < pad.code.length ? 'on' : ''} ${!o.autoLen && i >= 4 && i >= pad.code.length ? 'opt' : ''}"></span>`;
+  const dis = (wait || pad.busy) ? 'disabled' : '';
+  const keys = [1,2,3,4,5,6,7,8,9].map(n => `<button class="key" data-k="${n}" ${dis}>${n}</button>`).join('') +
+    (o.onCancel ? `<button class="key txt" data-k="cancel">Cancel</button>` : '<span></span>') +
+    `<button class="key" data-k="0" ${dis}>0</button><button class="key txt" data-k="back" ${dis} aria-label="Delete">⌫</button>`;
+  el.innerHTML = `<div class="lk-title">${esc(o.title)}</div><div class="lk-sub">${esc(o.sub || '')}</div>
+    <div class="dots ${pad.shake ? 'shake' : ''}">${dots}</div>
+    <div class="lk-err">${wait ? `Too many wrong tries. Try again in ${fmtWait(wait)}.` : esc(pad.err)}</div>
+    <div class="keys">${keys}</div>
+    ${!o.autoLen ? `<button class="lk-next" data-k="next" ${pad.code.length >= 4 && !pad.busy ? '' : 'disabled'}>${esc(o.nextLabel || 'Next')}</button>` : ''}
+    ${o.forgot ? `<div class="lk-links"><button class="lk-link" data-k="forgot">Forgot passcode?</button></div>` : ''}`;
+  pad.shake = false;
+}
+function drawWipe(){
+  $('#lock').innerHTML = `<div class="wipe"><h3>Erase everything?</h3>
+    <p>There is <b>no way to recover a forgotten passcode</b> — no reset email, no security questions.</p>
+    <p>The only option is to <b>permanently erase all budget data on this phone</b> and start over. If you have a backup file (or the other phone still has the data), you can restore it after setting a new passcode.</p>
+    <p>Type <b>ERASE</b> to confirm:</p><input type="text" id="wipeTxt" autocomplete="off" autocapitalize="characters">
+    <div class="sheet-actions"><button class="btn" data-k="wipeCancel">Cancel</button><button class="btn danger" data-k="wipeGo">Erase all data</button></div></div>`;
+  setTimeout(() => { const i = $('#wipeTxt'); if (i) i.focus(); }, 60);
+}
+async function padSubmit(){
+  if (!pad || pad.busy) return;
+  const o = pad.o, code = pad.code;
+  if (code.length < 4 || code.length > 6) return;
+  pad.busy = true; drawPad();
+  let res;
+  try { res = await o.onDone(code); } catch (e) { res = 'Something went wrong. Please try again.'; }
+  if (!pad || pad.o !== o) return;            // flow moved on
+  pad.busy = false;
+  if (res !== true) { pad.code = ''; pad.err = typeof res === 'string' ? res : ''; pad.shake = true; drawPad(); }
+}
+function padKey(k){
+  if (!pad) return;
+  if (pad.wipe) {
+    if (k === 'wipeCancel') { pad.wipe = false; drawPad(); }
+    else if (k === 'wipeGo') {
+      if (($('#wipeTxt').value || '').trim().toUpperCase() !== 'ERASE') { toast('Type ERASE to confirm.'); return; }
+      wipeAll();
+    }
+    return;
+  }
+  const o = pad.o;
+  if (k === 'cancel') { o.onCancel(); return; }
+  if (k === 'forgot') { pad.wipe = true; drawPad(); return; }
+  if (k === 'next') { padSubmit(); return; }
+  if (pad.busy || (o.verify && (o.waitFn || lockWait)())) return;
+  if (k === 'back') { pad.code = pad.code.slice(0, -1); pad.err = ''; drawPad(); return; }
+  if (/^\d$/.test(k) && pad.code.length < (o.autoLen || 6)) {
+    pad.code += k; pad.err = ''; drawPad();
+    if (o.autoLen && pad.code.length === o.autoLen) padSubmit();
+  }
+}
+$('#lock').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) padKey(b.dataset.k); });
+document.addEventListener('keydown', e => {
+  if (!pad || pad.wipe) return;
+  if (/^\d$/.test(e.key)) padKey(e.key);
+  else if (e.key === 'Backspace') padKey('back');
+  else if (e.key === 'Enter' && !pad.o.autoLen) padKey('next');
+});
+
+/* ---- flows ---- */
+function createFlow(cancelable, onComplete){
+  if (!cryptoOK()) { showPad({ title: 'Passcode unavailable', sub: 'This browser can only secure a passcode when the app is opened over https.', autoLen: 4, onDone: async () => false, onCancel: cancelable ? closeLockOverlay : null }); return; }
+  const cancel = cancelable ? closeLockOverlay : null;
+  showPad({ title: 'Create a passcode', sub: 'Choose 4–6 digits. You\'ll enter it every time the app opens.', onCancel: cancel,
+    onDone: async first => {
+      showPad({ title: 'Confirm passcode', sub: 'Enter the same passcode again.', autoLen: first.length, onCancel: cancel,
+        onDone: async second => {
+          if (second !== first) { createFlow(cancelable, onComplete); pad.err = 'Those didn\'t match. Let\'s try again.'; drawPad(); return true; }
+          setLock(await makeLock(second));
+          onComplete();
+          return true;
+        } });
+      return true;
+    } });
+}
+function verifyFlow(title, sub, onOk){
+  const l = getLock();
+  showPad({ title, sub, autoLen: l.len, verify: true, onCancel: closeLockOverlay,
+    onDone: async c => { if (await checkCode(c)) { onOk(); return true; } return lockWait() ? '' : 'Wrong passcode.'; } });
+}
+function showUnlock(){
+  const l = getLock();
+  showPad({ title: 'Cruz Family Budget', sub: 'Enter passcode', autoLen: l.len, verify: true, forgot: true,
+    onDone: async c => {
+      if (await checkCode(c)) { ui.locked = false; closeLockOverlay(); render(); onAppReady(); return true; }
+      return lockWait() ? '' : 'Wrong passcode.';
+    } });
+}
+function lockNow(){
+  if (!isEnrolled() || !hasLock()) return;
+  if (ui.locked && pad && pad.o.verify && pad.o.forgot) return;   // already on the lock screen
+  ui.locked = true;
+  closeSheet();
+  $('#view').innerHTML = ''; $('#tabs').style.display = 'none';  // wipe the screen before the app-switcher snapshot
+  showUnlock();
+}
+function wipeAll(){
+  try { [STORE_KEY, LOCK_KEY, PRESYNC_KEY].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  clearSyncKeys();                 // a forgotten-passcode erase must not keep the household key
+  wipePhotos();
+  S = blankState(); undoStack.length = 0; ui.tab = 'today'; ui.setupMode = null; ui.cloud = null; ui.month = monthKey(new Date());
+  boot();
+}
+
+/* ===== Background lock + family setup code — carried over unchanged from the configured build ===== */
+/* Lock whenever the app goes to the background (except while choosing a file to import). */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (!ui.filePicking) lockNow(); }
+  else ui.filePicking = false;
+});
+window.addEventListener('pageshow', e => { if (e.persisted) lockNow(); });
+['fileBackup'].forEach(id => $('#' + id).addEventListener('cancel', () => { ui.filePicking = false; }));
+
+/* =====================================================================
+   ONE-TIME FAMILY SETUP CODE
+   - Required once per phone, before passcode creation.
+   - Only a salted PBKDF2-SHA256 hash of the code is in this file.
+   - Once accepted, this phone is marked as set up and never asks again
+     (erasing data after a forgotten passcode keeps that mark).
+   ===================================================================== */
+const SETUP_KEY = 'cruzFamilyBudget.setup';
+const SETUP_TRIES_KEY = 'cruzFamilyBudget.setupTries';
+const SETUP_HASH = { alg: 'PBKDF2-SHA256', iter: 210000, salt: 'cqzRxfnB7BJCiWBopJirrg==', hash: '5jNfU4+2QOpATSYXtO4OS8Fst7sbuME5i0yj69r+JfE=' };
+function isEnrolled(){ try { const r = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); return !!(r && r.hash === SETUP_HASH.hash); } catch (e) { return false; } }
+function getTries(){ try { return JSON.parse(localStorage.getItem(SETUP_TRIES_KEY) || 'null') || { fails: 0, until: 0 }; } catch (e) { return { fails: 0, until: 0 }; } }
+function setupWait(){ const t = getTries(); return t.until ? Math.max(0, Math.ceil((t.until - Date.now()) / 1000)) : 0; }
+async function checkSetupCode(code){
+  const ok = sameStr(await derive(code, unb64(SETUP_HASH.salt), SETUP_HASH.iter), SETUP_HASH.hash);
+  const t = getTries();
+  if (ok) { t.fails = 0; t.until = 0; }
+  else { t.fails = (t.fails || 0) + 1; if (t.fails >= 5) t.until = Date.now() + Math.min(15 * 60, 30 * Math.pow(2, t.fails - 5)) * 1000; }
+  try { localStorage.setItem(SETUP_TRIES_KEY, JSON.stringify(t)); } catch (e) {}
+  return ok;
+}
+function setupCodeFlow(){
+  if (!cryptoOK()) { showPad({ title: 'Setup unavailable', sub: 'This browser can only verify the setup code when the app is opened over https.', autoLen: 4, onDone: async () => false }); return; }
+  showPad({ title: 'Family setup code', sub: 'Enter the family setup code to set up the app on this phone. You only need it once.',
+    autoLen: 4, verify: true, waitFn: setupWait,
+    onDone: async c => {
+      if (await checkSetupCode(c)) {
+        try { localStorage.setItem(SETUP_KEY, JSON.stringify({ v: 1, hash: SETUP_HASH.hash, at: new Date().toISOString() })); localStorage.removeItem(SETUP_TRIES_KEY); } catch (e) {}
+        boot(); return true;
+      }
+      return setupWait() ? '' : 'That code isn\'t right.';
+    } });
+}
+function boot(){
+  if (!isEnrolled()) { ui.locked = true; render(); setupCodeFlow(); return; }   // nothing else until the setup code is entered
+  const l = getLock();
+  if (l && l.hash) { ui.locked = true; render(); showUnlock(); return; }
+  if (!l) {
+    ui.locked = true; render();
+    createFlow(false, () => { ui.locked = false; closeLockOverlay(); render(); onAppReady(); });
+    return;
+  }
+  ui.locked = false; render(); onAppReady();
+}
+/* A connection link (…/#connect=CODE) is read once, then removed from the address bar. */
+(function readConnectLink(){
+  const m = /^#connect=([^&]+)/.exec(location.hash || '');
+  if (m) { ui.pendingConnect = decodeURIComponent(m[1]); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+})();
+updateSyncUI();
+boot();
+</script>
+</body>
+</html>
