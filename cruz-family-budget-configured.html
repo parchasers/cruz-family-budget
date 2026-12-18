@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Network rule: the ONLY host this app may talk to is the family's Supabase project (connect-src *.supabase.co). No other network calls, no analytics. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; manifest-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16324f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cruz Budget">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cruz Family Budget</title>
+<style>
+:root{
+  --navy:#16324f; --navy2:#1f4469; --cream:#f7f3ea; --card:#ffffff; --ink:#1d2430; --muted:#6b7380;
+  --line:#e4ded0; --gold:#c99a2e; --green:#2e7d4f; --red:#c62828; --redbg:#fdecec; --track:#ece6d8;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.35}
+body{padding-bottom:calc(72px + var(--safe-b))}
+button,input,select,textarea{font:inherit;color:inherit}
+header.app{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + var(--safe-t)) 16px 10px}
+header.app h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.2px}
+header.app .sub{font-size:12px;opacity:.75}
+main{max-width:640px;margin:0 auto;padding:12px 12px 24px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);
+  display:flex;padding-bottom:var(--safe-b)}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 2px 12px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:20px;line-height:1}
+nav.tabs button.on{color:var(--navy);font-weight:700}
+nav.tabs .badge{background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;margin-left:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--navy);text-transform:uppercase;letter-spacing:.6px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.over{color:var(--red)!important;font-weight:700}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.danger{background:#fff;border-color:var(--red);color:var(--red)}
+.btn.sm{padding:5px 9px;font-size:13px;border-radius:8px}
+.btn.block{width:100%;margin-top:8px}
+.btn.link{border:0;background:none;color:var(--navy2);padding:4px 0;text-decoration:underline}
+.btn.adj{border-color:var(--red);color:var(--red);background:var(--redbg)}
+.monthnav{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px}
+.monthnav button{border:0;background:var(--cream);width:44px;height:40px;border-radius:10px;font-size:20px;color:var(--navy)}
+.monthnav .lbl{font-weight:700;font-size:17px;color:var(--navy);text-align:center}
+.monthnav .lbl .t{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--navy);color:#fff;border-radius:14px;padding:12px;margin:10px 0}
+.summary .k{font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+.summary .v{font-size:18px;font-weight:700;margin-top:2px}
+.summary .v.neg{color:#ff9e9e}
+.summary .note{grid-column:1/-1;font-size:11px;opacity:.7}
+.sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sync .when{flex:1 1 100%;font-size:13px}
+.sync .btn{flex:1}
+.cat{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.cat.isover{border-color:#efb4b4}
+.cat-head{padding:12px 14px;cursor:pointer}
+.cat-head .name{font-weight:700;font-size:16px}
+.cat-head .chev{color:var(--muted);transition:transform .15s}
+.cat.open .chev{transform:rotate(90deg)}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.figs .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.figs .v{font-weight:700}
+.cat-body{border-top:1px solid var(--line);padding:6px 14px 12px;display:none}
+.cat.open .cat-body{display:block}
+.item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.item:last-of-type{border-bottom:0}
+.item input[type=checkbox]{width:22px;height:22px;accent-color:var(--green);flex:none}
+.item .nm{font-weight:600}
+.item .nm.paid{color:var(--muted);text-decoration:line-through}
+.item .amts{text-align:right;font-size:13px}
+.pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;background:var(--track);color:var(--ink)}
+.pill.imp{background:#e3ecf6;color:var(--navy2)}
+.pill.q{background:#fff4d6;color:#8a6400}
+.pill.d{background:#dff2e6;color:var(--green)}
+.pill.x{background:#eee;color:#777}
+.inc{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.inc:last-of-type{border-bottom:0}
+.rev{padding:9px 0;border-bottom:1px dashed var(--line)}
+.rev:last-child{border-bottom:0}
+.alert{border-color:#efc76b;background:#fffaf0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:8px 4px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on.q{background:#fff4d6;color:#8a6400}
+.seg button.on.d{background:#dff2e6;color:var(--green)}
+.seg button.on.x{background:#eee;color:#555}
+.ritem{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.ritem .ttl{font-weight:700}
+.ritem .note{white-space:pre-wrap;color:var(--muted);font-size:14px;margin:4px 0}
+.ritem.dropped{opacity:.6}
+.bar{margin:12px 0}
+.bar .track{height:14px;background:var(--track);border-radius:7px;overflow:hidden;margin:5px 0 3px}
+.bar .fill{height:100%;background:var(--green);border-radius:7px}
+.bar .fill.over{background:var(--red)}
+.bar .fill.warn{background:var(--gold)}
+.setrow{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow .nm{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;font-size:15px}
+.iconbtn:disabled{opacity:.3}
+.empty{text-align:center;color:var(--muted);padding:18px 8px}
+.setup h2{font-size:22px;color:var(--navy);text-transform:none;letter-spacing:0}
+.choice{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.choice b{display:block;font-size:16px;color:var(--navy)}
+/* Sheet (modal) */
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(10,20,35,.45);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+.sheet{background:#fff;width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--safe-b));max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 10px;color:var(--navy)}
+.sheet p{margin:6px 0 10px}
+.fld{display:block;margin:10px 0}
+.fld>span{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.fld input[type=text],.fld input[type=email],.fld select,.fld textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+.fld textarea{min-height:80px;resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:600}
+.chk input{width:22px;height:22px;accent-color:var(--green)}
+.sheet-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.sheet-actions .btn{flex:1 1 30%;padding:12px}
+/* Lock screen */
+#lock{position:fixed;inset:0;z-index:100;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(20px + var(--safe-t)) 20px calc(20px + var(--safe-b));overflow:auto;-webkit-user-select:none;user-select:none}
+#lock[hidden]{display:none}
+#lock .lk-title{font-size:20px;font-weight:700;margin:0 0 6px;text-align:center}
+#lock .lk-sub{font-size:14px;opacity:.8;text-align:center;max-width:320px;min-height:19px}
+#lock .dots{display:flex;gap:14px;margin:22px 0 10px;height:18px}
+#lock .dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.75)}
+#lock .dot.on{background:#fff;border-color:#fff}
+#lock .dot.opt{border-style:dashed;opacity:.55}
+#lock .lk-err{color:#ffb4b4;font-size:14px;min-height:20px;text-align:center;margin-bottom:6px}
+#lock .keys{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;margin-top:6px}
+#lock .key{width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:28px;font-weight:500}
+#lock .key:active{background:rgba(255,255,255,.3)}
+#lock .key.txt{background:none;font-size:15px;font-weight:600}
+#lock .key:disabled{opacity:.3}
+#lock .lk-next{margin-top:18px;min-width:200px;padding:12px;border-radius:12px;border:0;background:var(--gold);color:#fff;font-weight:700;font-size:16px}
+#lock .lk-next:disabled{opacity:.35}
+#lock .lk-links{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#lock .lk-link{background:none;border:0;color:#fff;opacity:.8;text-decoration:underline;font-size:14px;padding:6px}
+#lock .wipe{background:#fff;color:var(--ink);border-radius:16px;padding:18px;max-width:380px;width:100%}
+#lock .wipe h3{margin:0 0 8px;color:var(--red)}
+#lock .wipe p{font-size:14px;margin:8px 0}
+#lock .wipe input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;text-transform:uppercase}
+#lock .shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+/* Receipts */
+.btn.big{font-size:18px;padding:16px}
+.btn:disabled{opacity:.45}
+.rcpt{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.rcpt:last-child{border-bottom:0}
+.thumb{width:58px;height:58px;flex:none;border-radius:10px;background:var(--track);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);text-align:center;line-height:1.1}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.preview{display:block;width:100%;max-height:58vh;object-fit:contain;background:#f1eee6;border-radius:12px;border:1px solid var(--line)}
+.preview.small{max-height:180px}
+.nophoto{padding:24px;text-align:center;color:var(--muted);background:var(--track);border-radius:12px;font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{text-align:right;font-weight:600;white-space:pre-wrap}
+.fld input[type=date]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;min-height:46px}
+#toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:60;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:.95}
+.secnote{font-size:12px;color:var(--muted);text-align:center;margin:18px 6px 0}
+</style>
+</head>
+<body>
+<header class="app"><h1>Cruz Family Budget</h1><div class="sub syncline" id="hdrsub">&nbsp;</div></header>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="budget"><span class="ic">▤</span>Budget</button>
+  <button data-tab="receipts"><span class="ic">🧾</span>Receipts</button>
+  <button data-tab="radar"><span class="ic">◎</span>On the Radar</button>
+  <button data-tab="review"><span class="ic">▥</span>Review</button>
+  <button data-tab="settings"><span class="ic">⚙</span>Settings</button>
+</nav>
+<div id="sheet" hidden></div>
+<div id="toast"></div>
+<div id="lock" hidden></div>
+<input type="file" id="fileBackup" accept="application/json,.json" hidden>
+<input type="file" id="fileReceipt" accept="image/*" capture="environment" hidden>
+
+<script>
+'use strict';
+/* =====================================================================
+   Cruz Family Budget — v1
+   - Single self-contained file. No network calls (also blocked by CSP).
+   - All data lives in this browser's localStorage only.
+   - Amounts are stored as integer cents.
+   - Planned amounts are ONLY ever changed by a person's direct edit.
+   ===================================================================== */
+
+const STORE_KEY = 'cruzFamilyBudget.v1';
+const APP_ID = 'cruz-family-budget';
+/* ===== CLOUD SYNC CONFIG — paste your Supabase project's values here (Project Settings → API) =====
+   The anon/publishable key is designed to be public. It opens NOTHING by itself: every table is
+   locked by RLS to requests carrying a household key, which is entered on each phone, never in this file. */
+const SUPABASE_URL = 'https://ycauapnihrszefzgznrf.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_QATSlG_ET4oah2yEdg51tw_-9aEKdW8';
+
+const TEMPLATE = ['Tithe / Giving','Savings','Mortgage / Rent','Utilities','Phone & Internet','Insurance',
+  'Groceries','Eating Out','Fuel','Auto & Transportation','Medical','Household','Personal','Kids','Entertainment','Gifts','Miscellaneous'];
+
+/* ---------- utilities ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtUSD = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+const money = c => fmtUSD.format((c || 0) / 100);
+function toCents(v){
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return isFinite(v) ? Math.round(v * 100) : null;
+  let s = String(v).trim().replace(/[$,\s]/g, '');
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  if (!/^-?\d*\.?\d+$/.test(s) && !/^-?\d+\.$/.test(s)) return null;
+  const n = Math.round(parseFloat(s) * 100);
+  return isFinite(n) ? (neg ? -n : n) : null;
+}
+const centsStr = c => (c == null ? '' : ((c || 0) / 100).toFixed(2));
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const sum = (arr, f) => arr.reduce((a, x) => a + (f(x) || 0), 0);
+
+function monthKey(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function addMonths(key, n){ const [y, m] = key.split('-').map(Number); return monthKey(new Date(y, m - 1 + n, 1)); }
+function monthLabel(key){ const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'}); }
+function fmtWhen(iso){
+  const d = new Date(iso); if (isNaN(d)) return String(iso);
+  return d.toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+}
+function fmtDate(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+  if (!m) return esc(s);
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', {month:'short', day:'numeric'});
+}
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ---------- state ---------- */
+function blankState(){
+  return { app: APP_ID, v: 1, setupDone: false, categories: [], months: {}, radar: [], receipts: [], settings: { assistantEmail: '' }, lastUpdate: null, lastPlanUpdate: null, migrations: {} };
+}
+function normalizeState(d){
+  const s = Object.assign(blankState(), d || {});
+  s.categories = Array.isArray(s.categories) ? s.categories.filter(c => c && c.id && typeof c.name === 'string') : [];
+  s.months = (s.months && typeof s.months === 'object') ? s.months : {};
+  for (const k of Object.keys(s.months)) {
+    const m = s.months[k] || {};
+    m.income = Array.isArray(m.income) ? m.income : [];
+    m.cats = (m.cats && typeof m.cats === 'object') ? m.cats : {};
+    for (const id of Object.keys(m.cats)) {
+      const c = m.cats[id] || {};
+      c.planned = Number.isFinite(c.planned) ? c.planned : 0;
+      c.items = Array.isArray(c.items) ? c.items : [];
+      if (c.imported === undefined) c.imported = null;
+      c.loose = Number.isFinite(c.loose) ? c.loose : 0;
+      m.cats[id] = c;
+    }
+    m.review = Array.isArray(m.review) ? m.review : [];
+    m.applied = (m.applied && typeof m.applied === 'object') ? m.applied : {};
+    if (m.balance === undefined) m.balance = null;
+    if (m.update === undefined) m.update = null;
+    s.months[k] = m;
+  }
+  s.radar = Array.isArray(s.radar) ? s.radar : [];
+  s.settings = Object.assign({ assistantEmail: '' }, s.settings || {});
+  s.receipts = Array.isArray(s.receipts) ? s.receipts.filter(r => r && r.id && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '')) : [];
+  s.migrations = (s.migrations && typeof s.migrations === 'object') ? s.migrations : {};
+  if (s.lastPlanUpdate === undefined) s.lastPlanUpdate = null;
+  return s;
+}
+function loadState(){
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return normalizeState(JSON.parse(raw)); } catch (e) {}
+  return blankState();
+}
+let S = loadState();
+/* writeLocal = local cache only. save = local cache + queue a cloud push. */
+function writeLocal(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); return true; }
+  catch (e) { toast('Could not save on this device — storage may be full or blocked.'); return false; }
+}
+function save(){ const ok = writeLocal(); if (ok && typeof markDirty === 'function') markDirty(); return ok; }
+
+const ui = { tab: 'budget', month: monthKey(new Date()), open: new Set(), setupMode: null, locked: true, filePicking: false, pendingConnect: null };
+
+const catById = id => S.categories.find(c => c.id === id);
+const catByName = name => { const n = norm(name); return n ? S.categories.find(c => norm(c.name) === n) : null; };
+
+function emptyMonth(){ return { income: [], cats: {}, review: [], applied: {}, balance: null, update: null }; }
+function getMonth(k){ return S.months[k] || emptyMonth(); }           // read-only (doesn't create)
+function ensureMonth(k){ if (!S.months[k]) S.months[k] = emptyMonth(); return S.months[k]; }
+function getCat(m, id){ return m.cats[id] || { planned: 0, items: [], imported: null, loose: 0 }; }
+function ensureCat(m, id){ if (!m.cats[id]) m.cats[id] = { planned: 0, items: [], imported: null, loose: 0 }; return m.cats[id]; }
+
+/* Spent for a category: the bank spend-update total when one has arrived, otherwise the sum of line-item actuals. */
+function catSpent(cd){ return cd.imported != null ? cd.imported : sum(cd.items, i => i.actual) + (cd.loose || 0); }
+
+function monthHasPlan(m){
+  return m.income.length > 0 || Object.values(m.cats).some(c => c.planned || c.items.length);
+}
+function monthTotals(m){
+  const received = sum(m.income, i => i.actual);
+  const plannedIncome = sum(m.income, i => i.planned);
+  let spent = 0, planned = 0;
+  for (const c of S.categories) { const cd = getCat(m, c.id); spent += catSpent(cd); planned += cd.planned; }
+  return { received, plannedIncome, spent, planned, balance: m.balance != null ? m.balance : received - spent, balanceFromUpdate: m.balance != null };
+}
+
+/* ---------- sheet (modal) ---------- */
+function openSheet(title, bodyHTML, actions){
+  if (ui.locked) return document.createElement('form');
+  const wrap = $('#sheet');
+  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>
+    <form id="sf" autocomplete="off" novalidate>${bodyHTML}</form>
+    <div class="sheet-actions">${actions.map((a, i) => `<button type="button" class="btn ${a.cls || ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div></div>`;
+  wrap.hidden = false;
+  const form = wrap.querySelector('#sf');
+  wrap.querySelectorAll('.sheet-actions button').forEach(b => b.onclick = () => {
+    const a = actions[+b.dataset.i];
+    const r = a.onClick ? a.onClick(form) : true;
+    if (r !== false) closeSheet();
+  });
+  wrap.onclick = e => { if (e.target === wrap) closeSheet(); };
+  form.onsubmit = e => { e.preventDefault(); const p = wrap.querySelector('.sheet-actions .btn.pri'); if (p) p.click(); };
+  const first = form.querySelector('input[type=text],input[type=email],textarea');
+  if (first && first.dataset.autofocus !== 'no') setTimeout(() => first.focus(), 60);
+  return form;
+}
+function closeSheet(){ const w = $('#sheet'); w.hidden = true; w.innerHTML = ''; }
+function confirmSheet(title, msg, okLabel, danger, onOk){
+  openSheet(title, `<p>${msg}</p>`, [
+    { label: 'Cancel' },
+    { label: okLabel, cls: danger ? 'danger' : 'pri', onClick: () => { onOk(); } }
+  ]);
+}
+const fText = (n, l, v, ph) => `<label class="fld"><span>${esc(l)}</span><input type="text" name="${n}" value="${esc(v || '')}" placeholder="${esc(ph || '')}" maxlength="80"></label>`;
+const fMoney = (n, l, c, ph) => `<label class="fld"><span>${esc(l)}</span><input type="text" inputmode="decimal" name="${n}" value="${c == null ? '' : centsStr(c)}" placeholder="${esc(ph || '0.00')}" data-autofocus="no"></label>`;
+const fArea = (n, l, v) => `<label class="fld"><span>${esc(l)}</span><textarea name="${n}" maxlength="600">${esc(v || '')}</textarea></label>`;
+const fSelect = (n, l, opts, v) => `<label class="fld"><span>${esc(l)}</span><select name="${n}">${opts.map(o => `<option value="${esc(o.v)}"${o.v === v ? ' selected' : ''}>${esc(o.t)}</option>`).join('')}</select></label>`;
+const fCheck = (n, l, on) => `<label class="chk"><input type="checkbox" name="${n}"${on ? ' checked' : ''}> ${esc(l)}</label>`;
+function readMoney(form, name, required){
+  const raw = form.elements[name].value;
+  if (raw.trim() === '') return required ? undefined : 0;
+  const c = toCents(raw);
+  return c == null ? undefined : c;
+}
+const catOptions = (withNone, noneLabel) => (withNone ? [{ v: '', t: noneLabel || '— None —' }] : []).concat(S.categories.map(c => ({ v: c.id, t: c.name })));
+
+/* ---------- rendering ---------- */
+function render(){
+  if (ui.locked) { $('#view').innerHTML = ''; $('#tabs').style.display = 'none'; return; }  // nothing visible while locked
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  const reviewCount = getMonth(ui.month).review.length;
+  const budgetBtn = document.querySelector('#tabs [data-tab=budget]');
+  budgetBtn.innerHTML = `<span class="ic">▤</span>Budget${reviewCount ? `<span class="badge">${reviewCount}</span>` : ''}`;
+  $('#tabs').style.display = S.setupDone ? '' : 'none';
+  const v = $('#view');
+  if (!S.setupDone) { v.innerHTML = viewSetup(); return; }
+  if (ui.tab === 'budget') v.innerHTML = viewBudget();
+  else if (ui.tab === 'radar') v.innerHTML = viewRadar();
+  else if (ui.tab === 'review') v.innerHTML = viewReview();
+  else if (ui.tab === 'receipts') { v.innerHTML = viewReceipts(); hydratePhotos(v); }
+  else v.innerHTML = viewSettings();
+}
+
+function monthNav(){
+  const isNow = ui.month === monthKey(new Date());
+  return `<div class="monthnav"><button data-act="prevMonth" aria-label="Previous month">‹</button>
+    <div class="lbl">${esc(monthLabel(ui.month))}${isNow ? '' : `<span class="t"><button class="btn link tiny" data-act="thisMonth">Go to this month</button></span>`}</div>
+    <button data-act="nextMonth" aria-label="Next month">›</button></div>`;
+}
+
+function viewSetup(){
+  if (ui.setupMode === 'own') {
+    return `<div class="setup card"><h2>Build your own list</h2>
+      <p class="muted small">Type one category per line. You can rename, reorder, add, or delete them any time in Settings.</p>
+      <label class="fld"><span>Categories</span><textarea id="ownList" style="min-height:220px" placeholder="Mortgage&#10;Groceries&#10;Eating Out&#10;Fuel&#10;Tithe&#10;Golf"></textarea></label>
+      <div class="row"><button class="btn" data-act="setupBack">Back</button><button class="btn pri grow" data-act="setupOwnSave">Create budget</button></div></div>`;
+  }
+  return `<div class="setup card"><h2>Welcome</h2>
+    <p class="muted">Let's set up your spending categories. Everything stays editable afterward.</p>
+    <button class="choice" data-act="setupTemplate"><b>Start from a standard template</b><span class="muted small">${esc(TEMPLATE.join(' · '))}</span></button>
+    <button class="choice" data-act="setupOwn"><b>Build our own list</b><span class="muted small">Type in exactly the categories you want.</span></button>
+    ${syncConfigured() ? `<button class="choice" data-act="connectSync"><b>Connect to our family's cloud budget</b><span class="muted small">Setting up the second phone? Paste the household connection code and this phone picks up the shared budget.</span></button>` : ''}
+    <button class="choice" data-act="importBackup"><b>Restore from a backup file</b><span class="muted small">Load a backup exported from another phone.</span></button>
+    <p class="secnote">No bank connections, no account or card numbers, no tracking.</p></div>`;
+}
+
+function viewBudget(){
+  const m = getMonth(ui.month);
+  const t = monthTotals(m);
+  const lu = S.lastUpdate;
+  let h = monthNav();
+  h += `<div class="summary">
+    <div><div class="k">Received</div><div class="v num">${money(t.received)}</div></div>
+    <div><div class="k">Spent</div><div class="v num">${money(t.spent)}</div></div>
+    <div><div class="k">Balance</div><div class="v num ${t.balance < 0 ? 'neg' : ''}">${money(t.balance)}</div></div>
+    <div class="note">${t.balanceFromUpdate ? 'Balance is the available balance from the latest spend update for this month.' : 'Balance = received − spent (no spend update for this month yet).'}</div>
+  </div>`;
+  h += `<div class="card sync"><div class="when">${lu
+      ? `<b>Last spend update:</b> ${esc(fmtWhen(lu.at))}${lu.asOf ? ` <span class="muted">(data as of ${esc(fmtWhen(lu.asOf))})</span>` : ''}<br><span class="muted small">Applied to ${esc(monthLabel(lu.month))}</span>`
+      : '<b>No spend update yet.</b>'}</div>
+    ${planUpdateHTML()}
+    ${syncRefusedHTML()}
+    <div class="when small muted">☁ <span class="syncline">${esc(syncText())}</span></div>
+    ${getSync() ? '<button class="btn" data-act="syncNow">Sync now</button>' : (syncConfigured() ? '<button class="btn" data-act="goSettings">Connect cloud sync in Settings</button>' : '')}</div>`;
+
+  if (m.review.length) {
+    h += `<div class="card alert"><h2>Needs review (${m.review.length})</h2>
+      <p class="small muted" style="margin:0 0 4px">These transactions didn't match a planned line item.</p>
+      ${m.review.map(r => {
+        const c = r.catId ? catById(r.catId) : null;
+        return `<div class="rev"><div class="row between"><div class="grow"><b>${esc(r.merchant)}</b><div class="tiny muted">${fmtDate(r.date)} · ${c ? esc(c.name) : `<span class="over">${esc(r.catName || 'No category')} (not in your list)</span>`}</div></div>
+          <div class="num"><b>${money(r.amount)}</b></div></div>
+          <div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="assignTx" data-id="${r.id}">Assign</button><button class="btn sm" data-act="dismissTx" data-id="${r.id}">Dismiss</button></div></div>`;
+      }).join('')}</div>`;
+  }
+
+  if (!monthHasPlan(m)) {
+    const prevK = addMonths(ui.month, -1);
+    if (S.months[prevK] && monthHasPlan(S.months[prevK])) {
+      h += `<div class="card"><p class="small" style="margin:0 0 6px">${esc(monthLabel(ui.month))} has no plan yet.</p>
+        <button class="btn pri block" data-act="copyPlan">Copy plan from ${esc(monthLabel(prevK))}</button>
+        <p class="tiny muted">Copies income lines, category plans and line items (planned amounts only — actuals start at $0).</p></div>`;
+    }
+  }
+
+  // Income
+  h += `<div class="card"><div class="row between"><h2 style="margin:0">Income</h2><span class="small num muted">${money(t.received)} of ${money(t.plannedIncome)}</span></div>
+    ${m.income.length ? m.income.map(i => `<div class="inc" data-act="editIncome" data-id="${i.id}">
+        <div class="grow"><b>${esc(i.name)}</b></div>
+        <div class="num small" style="text-align:right"><div>Planned ${money(i.planned)}</div><div><b>Received ${money(i.actual)}</b></div></div></div>`).join('')
+      : '<div class="empty small">No income lines yet.</div>'}
+    <button class="btn sm" data-act="addIncome">+ Add income line</button></div>`;
+
+  // Categories
+  if (!S.categories.length) {
+    h += `<div class="card empty">No categories. Add some in <button class="btn link" data-act="goSettings">Settings</button>.</div>`;
+  }
+  for (const c of S.categories) {
+    const cd = getCat(m, c.id);
+    const spent = catSpent(cd);
+    const over = spent > cd.planned;
+    const remaining = cd.planned - spent;
+    const open = ui.open.has(c.id);
+    const itemsPlanned = sum(cd.items, i => i.planned);
+    h += `<div class="cat ${open ? 'open' : ''} ${over ? 'isover' : ''}">
+      <div class="cat-head" data-act="toggleCat" data-id="${c.id}">
+        <div class="row between"><span class="name">${esc(c.name)}</span>
+          <span class="row" style="gap:6px">${cd.imported != null ? '<span class="pill imp">bank update</span>' : ''}<span class="chev">›</span></span></div>
+        <div class="figs">
+          <div><div class="k">Planned</div><div class="v num">${money(cd.planned)}</div></div>
+          <div><div class="k">Spent</div><div class="v num ${over ? 'over' : ''}">${money(spent)}</div></div>
+          <div><div class="k">${remaining < 0 ? 'Over by' : 'Remaining'}</div><div class="v num ${over ? 'over' : ''}">${money(Math.abs(remaining))}</div></div>
+        </div>
+        ${over ? `<div style="margin-top:8px"><button class="btn sm adj" data-act="adjustCat" data-id="${c.id}">Adjust plan</button></div>` : ''}
+      </div>
+      <div class="cat-body">
+        ${cd.items.length ? cd.items.map(it => {
+          const iOver = (it.actual || 0) > (it.planned || 0);
+          return `<div class="item">
+            <input type="checkbox" data-act="togglePaid" data-cat="${c.id}" data-id="${it.id}" ${it.paid ? 'checked' : ''} aria-label="Paid">
+            <div class="grow" data-act="editItem" data-cat="${c.id}" data-id="${it.id}" style="cursor:pointer">
+              <div class="nm ${it.paid ? 'paid' : ''}">${esc(it.name)}</div>
+              ${iOver ? `<button class="btn sm adj" style="margin-top:4px" data-act="adjustItem" data-cat="${c.id}" data-id="${it.id}">Adjust plan</button>` : ''}
+            </div>
+            <div class="amts num" data-act="editItem" data-cat="${c.id}" data-id="${it.id}"><div class="muted">Plan ${money(it.planned)}</div><div class="${iOver ? 'over' : ''}"><b>Actual ${money(it.actual)}</b></div></div>
+          </div>`;
+        }).join('') : '<div class="empty small">No line items yet.</div>'}
+        ${cd.loose && cd.imported == null ? `<div class="tiny muted" style="margin-top:6px">Includes ${money(cd.loose)} assigned to this category without a line item.</div>` : ''}
+        ${cd.items.length && itemsPlanned !== cd.planned ? `<div class="tiny muted" style="margin-top:6px">Line items planned total: ${money(itemsPlanned)}</div>` : ''}
+        ${cd.imported != null ? `<div class="tiny muted" style="margin-top:6px">Spent is the category total from the latest spend update.</div>` : ''}
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-act="addItem" data-cat="${c.id}">+ Line item</button>
+          <button class="btn sm" data-act="editCatPlan" data-id="${c.id}">Edit category plan</button></div>
+      </div></div>`;
+  }
+  return h;
+}
+
+function radarTargetMonth(){ return addMonths(monthKey(new Date()), 1); }
+
+function viewRadar(){
+  const target = radarTargetMonth();
+  let h = `<div class="card"><h2>On the Radar</h2>
+    <p class="small muted" style="margin:0 0 8px">Park anything to decide before the month starts — appointments, expected purchases, open questions. Decided items can be added to ${esc(monthLabel(target))} with one tap.</p>
+    <button class="btn pri block" data-act="addRadar">+ Add to the radar</button></div>`;
+  const groups = [['Question', 'Questions'], ['Decided', 'Decided'], ['Dropped', 'Dropped']];
+  let any = false;
+  for (const [st, label] of groups) {
+    const items = S.radar.filter(r => r.status === st);
+    if (!items.length) continue;
+    any = true;
+    h += `<h2 style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:16px 4px 0">${label} (${items.length})</h2>`;
+    for (const r of items) {
+      const c = r.catId ? catById(r.catId) : null;
+      h += `<div class="ritem ${st === 'Dropped' ? 'dropped' : ''}">
+        <div class="row between" data-act="editRadar" data-id="${r.id}" style="cursor:pointer">
+          <div class="grow"><div class="ttl">${esc(r.title)}</div>
+            <div class="tiny muted">${c ? esc(c.name) : 'No category'}${r.est != null ? ` · est. ${money(r.est)}` : ''}</div></div>
+          <span class="muted">✎</span></div>
+        ${r.note ? `<div class="note">${esc(r.note)}</div>` : ''}
+        <div class="seg" style="margin-top:8px">
+          ${[['Question', 'q'], ['Decided', 'd'], ['Dropped', 'x']].map(([s, k]) => `<button class="${k} ${r.status === s ? 'on' : ''}" data-act="radarStatus" data-id="${r.id}" data-st="${s}">${s}</button>`).join('')}
+        </div>
+        ${st === 'Decided' ? (r.addedTo
+          ? `<div class="small" style="margin-top:8px;color:var(--green)"><b>✓ Added to ${esc(monthLabel(r.addedTo))} budget</b></div>`
+          : `<button class="btn gold block" data-act="radarToBudget" data-id="${r.id}">Add to ${esc(monthLabel(target))} budget</button>`) : ''}
+      </div>`;
+    }
+  }
+  if (!any) h += `<div class="empty">Nothing on the radar yet.</div>`;
+  return h;
+}
+
+function viewReview(){
+  const m = getMonth(ui.month);
+  const t = monthTotals(m);
+  let h = monthNav();
+  const tPct = t.planned > 0 ? Math.min(100, t.spent / t.planned * 100) : (t.spent > 0 ? 100 : 0);
+  const tOver = t.spent > t.planned;
+  h += `<div class="card"><h2>All categories</h2>
+    <div class="bar"><div class="row between small"><b>Total</b><span class="num ${tOver ? 'over' : ''}">${money(t.spent)} of ${money(t.planned)}</span></div>
+      <div class="track"><div class="fill ${tOver ? 'over' : (tPct >= 90 ? 'warn' : '')}" style="width:${tPct}%"></div></div>
+      <div class="tiny ${tOver ? 'over' : 'muted'}">${tOver ? `Over by ${money(t.spent - t.planned)}` : `${money(t.planned - t.spent)} left`}</div></div></div>`;
+  h += `<div class="card"><h2>By category</h2>`;
+  if (!S.categories.length) h += '<div class="empty small">No categories.</div>';
+  for (const c of S.categories) {
+    const cd = getCat(m, c.id), spent = catSpent(cd), over = spent > cd.planned;
+    const pct = cd.planned > 0 ? Math.min(100, spent / cd.planned * 100) : (spent > 0 ? 100 : 0);
+    h += `<div class="bar"><div class="row between small"><b>${esc(c.name)}</b><span class="num ${over ? 'over' : ''}">${money(spent)} of ${money(cd.planned)}</span></div>
+      <div class="track"><div class="fill ${over ? 'over' : (pct >= 90 ? 'warn' : '')}" style="width:${pct}%"></div></div>
+      <div class="tiny ${over ? 'over' : 'muted'}">${over ? `Over by ${money(spent - cd.planned)}` : `${money(cd.planned - spent)} left`}</div></div>`;
+  }
+  return h + '</div>';
+}
+
+function viewSettings(){
+  return `<div class="card"><h2>Categories</h2>
+    ${S.categories.map((c, i) => `<div class="setrow"><span class="nm">${esc(c.name)}</span>
+      <button class="iconbtn" data-act="catUp" data-id="${c.id}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+      <button class="iconbtn" data-act="catDown" data-id="${c.id}" ${i === S.categories.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+      <button class="iconbtn" data-act="catRename" data-id="${c.id}" aria-label="Rename">✎</button>
+      <button class="iconbtn" data-act="catDelete" data-id="${c.id}" aria-label="Delete" style="color:var(--red)">✕</button></div>`).join('') || '<div class="empty small">No categories.</div>'}
+    <button class="btn sm" style="margin-top:8px" data-act="catAdd">+ Add category</button></div>
+  <div class="card"><h2>Passcode</h2>
+    ${hasLock()
+      ? `<p class="small muted" style="margin:0 0 6px">The app asks for your passcode every time it opens or comes back from the background.</p>
+         <div class="row"><button class="btn grow" data-act="changePasscode">Change passcode</button><button class="btn danger grow" data-act="removePasscode">Remove passcode</button></div>`
+      : `<p class="small muted" style="margin:0 0 6px">No passcode is set. Anyone holding this phone can open the app.</p>
+         <button class="btn pri block" data-act="setPasscode">Set a passcode</button>`}</div>
+  ${syncSettingsCard()}
+  <div class="card"><h2>Backup</h2>
+    <p class="small muted" style="margin:0 0 6px">Export downloads a backup file of everything. Import replaces all data on this phone with the backup — use it to move data between your two phones.</p>
+    <div class="row"><button class="btn pri grow" data-act="exportBackup">Export backup</button><button class="btn grow" data-act="importBackup">Import backup</button></div></div>
+  <p class="secnote">No bank connections · no account or card numbers · no tracking.<br>${getSync() ? 'Synced only with your family\'s private Supabase project. Receipt photos and your passcode stay on this phone.' : 'Not connected to cloud sync — data is on this phone only.'}</p>`;
+}
+
+/* ---------- actions ---------- */
+const A = {
+  /* navigation */
+  prevMonth(){ ui.month = addMonths(ui.month, -1); render(); },
+  nextMonth(){ ui.month = addMonths(ui.month, 1); render(); },
+  thisMonth(){ ui.month = monthKey(new Date()); render(); },
+  goSettings(){ ui.tab = 'settings'; render(); },
+  toggleCat(d){ ui.open.has(d.id) ? ui.open.delete(d.id) : ui.open.add(d.id); render(); },
+
+  /* setup */
+  setupTemplate(){
+    S.categories = TEMPLATE.map(n => ({ id: uid(), name: n }));
+    S.setupDone = true; save(); ensureTitheCategory(); render(); toast('Template loaded — edit categories any time in Settings.');
+  },
+  setupOwn(){ ui.setupMode = 'own'; render(); },
+  setupBack(){ ui.setupMode = null; render(); },
+  setupOwnSave(){
+    const seen = new Set();
+    const names = $('#ownList').value.split('\n').map(s => s.trim()).filter(s => s && !seen.has(norm(s)) && seen.add(norm(s)));
+    if (!names.length) { toast('Add at least one category.'); return; }
+    S.categories = names.map(n => ({ id: uid(), name: n.slice(0, 60) }));
+    S.setupDone = true; save(); ensureTitheCategory(); render();
+  },
+
+  /* copy plan (fresh month only) */
+  copyPlan(){
+    const prev = S.months[addMonths(ui.month, -1)];
+    if (!prev) return;
+    const m = ensureMonth(ui.month);
+    m.income = prev.income.map(i => ({ id: uid(), name: i.name, planned: i.planned, actual: 0 }));
+    for (const [cid, cd] of Object.entries(prev.cats)) {
+      m.cats[cid] = { planned: cd.planned, imported: null, loose: 0,
+        items: cd.items.map(i => ({ id: uid(), name: i.name, planned: i.planned, actual: 0, paid: false })) };
+    }
+    save(); render(); toast('Plan copied.');
+  },
+
+  /* income */
+  addIncome(){ incomeSheet(null); },
+  editIncome(d){ incomeSheet(d.id); },
+
+  /* categories & items */
+  addItem(d){ itemSheet(d.cat, null); },
+  editItem(d){ itemSheet(d.cat, d.id); },
+  togglePaid(d, el){
+    const m = ensureMonth(ui.month), it = ensureCat(m, d.cat).items.find(i => i.id === d.id);
+    if (it) { it.paid = el.checked; save(); render(); }
+  },
+  editCatPlan(d){ planSheet('cat', d.id); },
+  adjustCat(d){ planSheet('cat', d.id, true); },
+  adjustItem(d){ planSheet('item', d.id, true, d.cat); },
+
+  /* sync */
+  syncNow(){ runSync(true); },
+  connectSync(){ connectSheet(''); },
+  disconnectSync(){
+    confirmSheet('Disconnect this phone?', 'This phone stops syncing. Its budget stays on the phone, and the cloud copy is not touched. To reconnect you\'ll need the household connection code.', 'Disconnect', true, () => {
+      clearSyncKeys(); sync.status = 'disconnected'; updateSyncUI(); render(); toast('Disconnected.');
+    });
+  },
+  downloadPreSync(){
+    const raw = localStorage.getItem(PRESYNC_KEY); if (!raw) return;
+    const st = JSON.parse(raw);
+    downloadBlob(new Blob([JSON.stringify(Object.assign({}, st, { kind: 'backup', exportedAt: new Date().toISOString() }), null, 2)], { type: 'application/json' }),
+      `cruz-budget-backup-presync-${new Date().toISOString().slice(0, 10)}.json`);
+  },
+  assignTx(d){ assignSheet(d.id); },
+  dismissTx(d){
+    const m = ensureMonth(ui.month);
+    const r = m.review.find(x => x.id === d.id); if (!r) return;
+    confirmSheet('Dismiss transaction?', `${esc(r.merchant)} · ${money(r.amount)} will be removed from the review list. It stays counted in the category total from the spend update, if any.`, 'Dismiss', false, () => {
+      m.review = m.review.filter(x => x.id !== d.id); save(); render();
+    });
+  },
+
+  /* radar */
+  addRadar(){ radarSheet(null); },
+  editRadar(d){ radarSheet(d.id); },
+  radarStatus(d){ const r = S.radar.find(x => x.id === d.id); if (r) { r.status = d.st; save(); render(); } },
+  radarToBudget(d){
+    const r = S.radar.find(x => x.id === d.id); if (!r || r.addedTo) return;
+    if (!r.catId || !catById(r.catId)) { toast('Pick a budget category for this item first.'); radarSheet(r.id); return; }
+    const target = radarTargetMonth();
+    const m = ensureMonth(target);
+    ensureCat(m, r.catId).items.push({ id: uid(), name: r.title, planned: r.est || 0, actual: 0, paid: false, fromRadar: r.id });
+    r.addedTo = target; save(); render();
+    toast(`Added to ${catById(r.catId).name} in ${monthLabel(target)}.`);
+  },
+
+  /* settings */
+  catUp(d){ moveCat(d.id, -1); },
+  catDown(d){ moveCat(d.id, 1); },
+  catRename(d){
+    const c = catById(d.id); if (!c) return;
+    openSheet('Rename category', fText('name', 'Name', c.name), [
+      { label: 'Cancel' },
+      { label: 'Save', cls: 'pri', onClick: f => {
+        const n = f.elements.name.value.trim();
+        if (!n) { toast('Name is required.'); return false; }
+        if (S.categories.some(x => x.id !== c.id && norm(x.name) === norm(n))) { toast('That category already exists.'); return false; }
+        c.name = n.slice(0, 60); save(); render();
+      } }
+    ]);
+  },
+  catDelete(d){
+    const c = catById(d.id); if (!c) return;
+    confirmSheet('Delete category?', `Delete <b>${esc(c.name)}</b>? Its plans and line items will be removed from every month. This can't be undone.`, 'Delete', true, () => {
+      S.categories = S.categories.filter(x => x.id !== c.id);
+      for (const m of Object.values(S.months)) delete m.cats[c.id];
+      S.radar.forEach(r => { if (r.catId === c.id) r.catId = ''; });
+      save(); render();
+    });
+  },
+  catAdd(){
+    openSheet('Add category', fText('name', 'Name', ''), [
+      { label: 'Cancel' },
+      { label: 'Add', cls: 'pri', onClick: f => {
+        const n = f.elements.name.value.trim();
+        if (!n) { toast('Name is required.'); return false; }
+        if (catByName(n)) { toast('That category already exists.'); return false; }
+        S.categories.push({ id: uid(), name: n.slice(0, 60) }); save(); render();
+      } }
+    ]);
+  },
+  changePasscode(){
+    verifyFlow('Enter current passcode', 'Required to change your passcode.', () =>
+      createFlow(true, () => { closeLockOverlay(); toast('Passcode changed.'); }));
+  },
+  removePasscode(){
+    verifyFlow('Enter current passcode', 'Required to remove the passcode.', () => {
+      setLock({ off: true }); closeLockOverlay(); render(); toast('Passcode removed.');
+    });
+  },
+  setPasscode(){ createFlow(true, () => { closeLockOverlay(); render(); toast('Passcode set.'); }); },
+  captureReceipt(){ const i = $('#fileReceipt'); i.value = ''; ui.filePicking = true; i.click(); },
+  exportReceipts(){ exportReceiptsFlow(); },
+  openReceipt(d){ openReceipt(d.id); },
+  exportBackup(){
+    const data = JSON.stringify(Object.assign({}, S, { kind: 'backup', exportedAt: new Date().toISOString() }), null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `cruz-budget-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  },
+  importBackup(){ $('#fileBackup').value = ''; ui.filePicking = true; $('#fileBackup').click(); }
+};
+
+function moveCat(id, dir){
+  const i = S.categories.findIndex(c => c.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= S.categories.length) return;
+  [S.categories[i], S.categories[j]] = [S.categories[j], S.categories[i]];
+  save(); render();
+}
+
+/* ---------- sheets ---------- */
+function incomeSheet(id){
+  const m = getMonth(ui.month);
+  const inc = id ? m.income.find(i => i.id === id) : null;
+  const actions = [{ label: 'Cancel' }];
+  if (inc) actions.push({ label: 'Delete', cls: 'danger', onClick: () => {
+    const mm = ensureMonth(ui.month); mm.income = mm.income.filter(i => i.id !== id); save(); render();
+  } });
+  actions.push({ label: 'Save', cls: 'pri', onClick: f => {
+    const name = f.elements.name.value.trim();
+    const planned = readMoney(f, 'planned'), actual = readMoney(f, 'actual');
+    if (!name) { toast('Name is required.'); return false; }
+    if (planned === undefined || actual === undefined) { toast('Amounts must be numbers.'); return false; }
+    const mm = ensureMonth(ui.month);
+    if (inc) { const t = mm.income.find(i => i.id === id); Object.assign(t, { name, planned, actual }); }
+    else mm.income.push({ id: uid(), name, planned, actual });
+    save(); render();
+  } });
+  openSheet(inc ? 'Edit income' : 'Add income', fText('name', 'Name', inc ? inc.name : '', 'e.g. Paycheck') +
+    fMoney('planned', 'Planned', inc ? inc.planned : null) + fMoney('actual', 'Actual received', inc ? inc.actual : null), actions);
+}
+
+function itemSheet(catId, id){
+  const c = catById(catId); if (!c) return;
+  const it = id ? getCat(getMonth(ui.month), catId).items.find(i => i.id === id) : null;
+  const actions = [{ label: 'Cancel' }];
+  if (it) actions.push({ label: 'Delete', cls: 'danger', onClick: () => {
+    const cd = ensureCat(ensureMonth(ui.month), catId); cd.items = cd.items.filter(i => i.id !== id); save(); render();
+  } });
+  actions.push({ label: 'Save', cls: 'pri', onClick: f => {
+    const name = f.elements.name.value.trim();
+    const planned = readMoney(f, 'planned'), actual = readMoney(f, 'actual');
+    if (!name) { toast('Name is required.'); return false; }
+    if (planned === undefined || actual === undefined) { toast('Amounts must be numbers.'); return false; }
+    const cd = ensureCat(ensureMonth(ui.month), catId);
+    if (it) Object.assign(cd.items.find(i => i.id === id), { name, planned, actual, paid: f.elements.paid.checked });
+    else cd.items.push({ id: uid(), name, planned, actual, paid: f.elements.paid.checked });
+    ui.open.add(catId); save(); render();
+  } });
+  openSheet((it ? 'Edit line item · ' : 'New line item · ') + c.name,
+    fText('name', 'Name', it ? it.name : '') + fMoney('planned', 'Planned', it ? it.planned : null) +
+    fMoney('actual', 'Actual', it ? it.actual : null) + fCheck('paid', 'Paid', it ? it.paid : false), actions);
+}
+
+/* The ONLY place planned amounts change: a person typing a new number and tapping Save. */
+function planSheet(kind, id, isAdjust, catId){
+  const m = getMonth(ui.month);
+  let title, cur, actual;
+  if (kind === 'cat') { const c = catById(id); if (!c) return; const cd = getCat(m, id); title = c.name; cur = cd.planned; actual = catSpent(cd); }
+  else { const it = getCat(m, catId).items.find(i => i.id === id); if (!it) return; title = it.name; cur = it.planned; actual = it.actual; }
+  const msg = isAdjust ? `<p class="small">Spent so far is <b class="over">${money(actual)}</b> against a plan of <b>${money(cur)}</b>. Change the planned amount only if you've decided to — otherwise leave it red as a reminder to curb spending elsewhere.</p>` : '';
+  openSheet((isAdjust ? 'Adjust plan · ' : 'Plan · ') + title, msg + fMoney('planned', 'Planned amount', cur), [
+    { label: 'Cancel' },
+    { label: 'Save plan', cls: 'pri', onClick: f => {
+      const v = readMoney(f, 'planned', true);
+      if (v === undefined) { toast('Enter a number.'); return false; }
+      const mm = ensureMonth(ui.month);
+      if (kind === 'cat') ensureCat(mm, id).planned = v;
+      else { const it = ensureCat(mm, catId).items.find(i => i.id === id); if (it) it.planned = v; }
+      save(); render();
+    } }
+  ]);
+}
+
+function radarSheet(id){
+  const r = id ? S.radar.find(x => x.id === id) : null;
+  const actions = [{ label: 'Cancel' }];
+  if (r) actions.push({ label: 'Delete', cls: 'danger', onClick: () => { S.radar = S.radar.filter(x => x.id !== id); save(); render(); } });
+  actions.push({ label: 'Save', cls: 'pri', onClick: f => {
+    const title = f.elements.title.value.trim();
+    if (!title) { toast('Title is required.'); return false; }
+    const raw = f.elements.est.value.trim();
+    const est = raw === '' ? null : toCents(raw);
+    if (raw !== '' && est == null) { toast('Estimated cost must be a number.'); return false; }
+    const data = { title, note: f.elements.note.value.trim(), est, catId: f.elements.cat.value, status: f.elements.status.value };
+    if (r) Object.assign(r, data); else S.radar.push(Object.assign({ id: uid(), addedTo: null, created: new Date().toISOString() }, data));
+    save(); render();
+  } });
+  openSheet(r ? 'Edit radar item' : 'Add to the radar',
+    fText('title', 'Title', r ? r.title : '', 'e.g. Dentist appointment') + fArea('note', 'Note', r ? r.note : '') +
+    fMoney('est', 'Estimated cost (optional)', r ? r.est : null, 'optional') +
+    fSelect('cat', 'Budget category it would probably hit', catOptions(true, '— Not sure yet —'), r ? r.catId : '') +
+    fSelect('status', 'Status', [{ v: 'Question', t: 'Question' }, { v: 'Decided', t: 'Decided' }, { v: 'Dropped', t: 'Dropped' }], r ? r.status : 'Question'),
+    actions);
+}
+
+function assignSheet(txId){
+  const m = ensureMonth(ui.month);
+  const tx = m.review.find(x => x.id === txId); if (!tx) return;
+  if (!S.categories.length) { toast('Add a category first.'); return; }
+  const startCat = (tx.catId && catById(tx.catId)) ? tx.catId : S.categories[0].id;
+  const itemOpts = cid => [{ v: '__new', t: `+ New line item "${tx.merchant}"` }, { v: '__none', t: 'Category only (no line item)' }]
+    .concat(getCat(m, cid).items.map(i => ({ v: i.id, t: i.name })));
+  const form = openSheet('Assign transaction',
+    `<p class="small"><b>${esc(tx.merchant)}</b> · ${fmtDate(tx.date)} · <b>${money(tx.amount)}</b></p>` +
+    fSelect('cat', 'Category', catOptions(false), startCat) +
+    `<div id="itemWrap">${fSelect('item', 'Line item', itemOpts(startCat), '__new')}</div>` +
+    `<p class="tiny muted">Assigning adds this amount to the line item's <b>actual</b>. Planned amounts are not changed.</p>`,
+    [{ label: 'Cancel' },
+     { label: 'Assign', cls: 'pri', onClick: f => {
+       const cid = f.elements.cat.value, sel = f.elements.item.value;
+       const target = ensureCat(m, cid);
+       const fromCd = tx.catId && catById(tx.catId) ? ensureCat(m, tx.catId) : null;
+       const sameCat = tx.catId === cid;
+       // Keep category spent totals honest when moving between categories.
+       if (!sameCat) {
+         if (fromCd && fromCd.imported != null) fromCd.imported -= tx.amount;
+         if (target.imported != null) target.imported += tx.amount;
+       }
+       if (sel === '__new') target.items.push({ id: uid(), name: tx.merchant.slice(0, 80), planned: 0, actual: tx.amount, paid: false });
+       else if (sel === '__none') { if (target.imported == null) target.loose = (target.loose || 0) + tx.amount; }
+       else { const it = target.items.find(i => i.id === sel); if (it) it.actual = (it.actual || 0) + tx.amount; }
+       m.review = m.review.filter(x => x.id !== txId);
+       ui.open.add(cid); save(); render(); toast('Assigned.');
+     } }]);
+  form.elements.cat.onchange = () => { $('#itemWrap').innerHTML = fSelect('item', 'Line item', itemOpts(form.elements.cat.value), '__new'); };
+}
+
+/* ---------- plan update (from the budget sheet; PLANNED amounts only) ----------
+   The sheet is the planning source of truth. A plan update sets planned amounts for
+   a month's categories and line items, matched by exact name. With "create": true it
+   may add a missing category or line item (actual $0). It never touches actuals,
+   balances or the review queue. Every change is listed on the Budget tab. */
+function applyPlanUpdate(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('This isn\'t a plan update.');
+  const bad = findForbidden(d, '');
+  if (bad) throw new Error(`Refused: the update contains ${bad}, which looks like account or card details.`);
+  const month = String(d.month || '').trim();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('The plan update needs a "month" like "2026-12".');
+  if (!Array.isArray(d.changes) || !d.changes.length) throw new Error('The plan update has no changes.');
+  const rows = d.changes.map(c => {
+    const planned = toCents(c && c.planned);
+    if (!c || !String(c.category || '').trim() || planned == null || planned < 0) throw new Error('Each change needs a category and a planned amount of 0 or more.');
+    return { category: String(c.category).trim().slice(0, 60), line: c.line ? String(c.line).trim().slice(0, 80) : '', planned, create: c.create === true };
+  });
+  const m = ensureMonth(month);
+  const report = { month, changed: [], created: [], notFound: [] };
+  for (const c of rows) {
+    let cat = catByName(c.category);
+    if (!cat) {
+      if (!c.create) { report.notFound.push(c.category); continue; }
+      cat = { id: uid(), name: c.category }; S.categories.push(cat); report.created.push(`category ${c.category}`);
+    }
+    const cd = ensureCat(m, cat.id);
+    if (c.line) {
+      let it = cd.items.find(i => norm(i.name) === norm(c.line));
+      if (!it) {
+        if (!c.create) { report.notFound.push(`${cat.name} › ${c.line}`); continue; }
+        it = { id: uid(), name: c.line, planned: 0, actual: 0, paid: false }; cd.items.push(it); report.created.push(`${cat.name} › ${c.line}`);
+      }
+      if (it.planned !== c.planned) { report.changed.push(`${cat.name} › ${it.name}: ${money(it.planned)} → ${money(c.planned)}`); it.planned = c.planned; }
+    } else if (cd.planned !== c.planned) {
+      report.changed.push(`${cat.name}: ${money(cd.planned)} → ${money(c.planned)}`); cd.planned = c.planned;
+    }
+  }
+  S.lastPlanUpdate = { at: new Date().toISOString(), asOf: d.asOf || null, month, note: String(d.note || '').slice(0, 200),
+    changed: report.changed.slice(0, 60), created: report.created.slice(0, 30), notFound: report.notFound.slice(0, 30) };
+  save();
+  return report;
+}
+
+/* One-time: make sure a Tithe / Giving category exists (the sheet tracks tithes; without it they drop out of totals). */
+function ensureTitheCategory(){
+  if (!S.setupDone || S.migrations.titheGiving) return;
+  if (!S.categories.some(c => /tithe|giving/.test(norm(c.name)))) S.categories.push({ id: uid(), name: 'Tithe / Giving' });
+  S.migrations.titheGiving = true;
+  save();
+}
+
+/* ---------- spend update import (MERGE; actuals & balance only) ---------- */
+const FORBIDDEN_KEY = /(account|acct|routing|iban|swift|card|cvv|pin|password|passcode|login|username|ssn|token|secret)/i;
+function findForbidden(o, path){
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const r = findForbidden(o[i], path + '[' + i + ']'); if (r) return r; } return null; }
+  if (o && typeof o === 'object') {
+    for (const k of Object.keys(o)) {
+      if (FORBIDDEN_KEY.test(k)) return `field "${k}"`;
+      const r = findForbidden(o[k], path + '.' + k); if (r) return r;
+    }
+    return null;
+  }
+  if (typeof o === 'string' && /\d{9,}/.test(o)) return `a long number in "${o.slice(0, 40)}"`;
+  return null;
+}
+
+function applySpendUpdate(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('This isn\'t a spend update file.');
+  if (d.kind === 'backup' || d.app === APP_ID) throw new Error('This is a backup file. Use Settings → Import backup instead.');
+  const bad = findForbidden(d, '');
+  if (bad) throw new Error(`Refused: the file contains ${bad}, which looks like account or card details. Spend updates may only contain the month, balance, category totals and transactions.`);
+  const month = String(d.month || '').trim();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('The file needs a "month" like "2026-12".');
+
+  // Validate everything before changing anything.
+  let balance = null;
+  if (d.balance !== undefined && d.balance !== null) { balance = toCents(d.balance); if (balance == null) throw new Error('"balance" is not a number.'); }
+  let catRows = [];
+  const ct = d.categories || d.categoryTotals || [];
+  if (Array.isArray(ct)) catRows = ct.map(r => [r && (r.category || r.name), r && (r.spent != null ? r.spent : (r.total != null ? r.total : r.amount))]);
+  else if (ct && typeof ct === 'object') catRows = Object.entries(ct);
+  catRows = catRows.map(([n, v]) => { const c = toCents(v); if (!n || c == null) throw new Error('A category total is missing a name or amount.'); return [String(n), c]; });
+  const txs = Array.isArray(d.transactions) ? d.transactions : [];
+  const txRows = txs.map(t => {
+    const amt = toCents(t && t.amount);
+    if (!t || amt == null || !t.merchant) throw new Error('Each transaction needs a merchant and an amount.');
+    return { id: t.id != null ? String(t.id) : null, date: String(t.date || ''), merchant: String(t.merchant).slice(0, 80), amount: amt, catName: String(t.category || '') };
+  });
+
+  const m = ensureMonth(month);
+  const report = { month, matched: 0, review: 0, skipped: 0, cats: 0, unknown: [] };
+  if (balance != null) m.balance = balance;
+  for (const [name, c] of catRows) {
+    const cat = catByName(name);
+    if (cat) { ensureCat(m, cat.id).imported = c; report.cats++; } else report.unknown.push(name);
+  }
+  for (const t of txRows) {
+    const key = t.id ? 'id:' + t.id : [t.date, norm(t.merchant), t.amount, norm(t.catName)].join('|');
+    if (m.applied[key]) { report.skipped++; continue; }
+    m.applied[key] = 1;
+    const cat = catByName(t.catName);
+    let item = null;
+    if (cat) {
+      const mn = norm(t.merchant);
+      item = getCat(m, cat.id).items.find(i => { const n = norm(i.name); return n && mn && (mn.includes(n) || n.includes(mn)); });
+    }
+    if (item) { item.actual = (item.actual || 0) + t.amount; report.matched++; }  // actual only — never planned
+    else { m.review.push({ id: uid(), date: t.date, merchant: t.merchant, amount: t.amount, catId: cat ? cat.id : null, catName: t.catName }); report.review++; }
+  }
+  const at = new Date().toISOString();
+  const asOf = d.asOf || d.generatedAt || null;
+  m.update = { at, asOf };
+  S.lastUpdate = { at, asOf, month };
+  save();
+  return report;
+}
+
+/* ---------- backup import (REPLACE) ---------- */
+$('#fileBackup').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; ui.filePicking = false; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let d;
+    try { d = JSON.parse(rd.result); } catch (err) { openSheet('Import failed', '<p>That file isn\'t valid JSON.</p>', [{ label: 'OK', cls: 'pri' }]); return; }
+    if (!d || d.app !== APP_ID || d.kind !== 'backup') {
+      openSheet('Import failed', '<p>That isn\'t a Cruz Family Budget backup file.</p>', [{ label: 'OK', cls: 'pri' }]); return;
+    }
+    const when = d.exportedAt ? fmtWhen(d.exportedAt) : 'unknown date';
+    const go = () => {
+      const s = normalizeState(d); delete s.kind; delete s.exportedAt; s.setupDone = true;
+      S = s; save(); ensureTitheCategory(); ui.tab = 'budget'; ui.setupMode = null; render(); toast('Backup restored.');
+      cleanOrphanPhotos();
+    };
+    if (!S.setupDone) go();
+    else confirmSheet('Replace all data?', `This replaces everything on this phone with the backup from <b>${esc(when)}</b>. Anything entered here since then will be lost.${getSync() ? ' <b>This phone is connected to cloud sync, so the backup also replaces the shared cloud budget for both phones.</b>' : ''}`, 'Replace', true, go);
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- event wiring ---------- */
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) { ui.tab = b.dataset.tab; render(); window.scrollTo(0, 0); } });
+$('#view').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.type === 'checkbox') return; // handled on change
+  e.stopPropagation();
+  const fn = A[el.dataset.act]; if (fn) fn(el.dataset, el);
+});
+$('#view').addEventListener('change', e => {
+  const el = e.target; if (el.type === 'checkbox' && el.dataset.act && A[el.dataset.act]) A[el.dataset.act](el.dataset, el);
+});
+window.addEventListener('storage', e => { if (e.key === STORE_KEY) { S = loadState(); render(); } });
+
+
+/* =====================================================================
+   RECEIPTS
+   - Entry data lives in S.receipts (localStorage, with the budget).
+   - Photos live in IndexedDB, downscaled to ≤1400px wide JPEG.
+     Re-encoding through a canvas also strips all photo metadata (incl. GPS).
+   - Saving a receipt never changes any budget number.
+   ===================================================================== */
+const IDB_NAME = 'cruzFamilyBudget', IDB_STORE = 'receiptPhotos';
+const MAX_W = 1400, MAX_H = 6000, JPEG_Q = 0.82;
+let _db = null;
+const photoURLs = new Map();
+let pendingPhoto = null;   // { blob, w, h, exifDate, url }
+
+function idb(){
+  if (_db) return Promise.resolve(_db);
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('this browser doesn\'t offer photo storage (IndexedDB). Private browsing can cause this.')); return; }
+    let rq;
+    try { rq = indexedDB.open(IDB_NAME, 1); } catch (e) { rej(e); return; }
+    rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains(IDB_STORE)) rq.result.createObjectStore(IDB_STORE); };
+    rq.onsuccess = () => { _db = rq.result; _db.onversionchange = () => { _db.close(); _db = null; }; res(_db); };
+    rq.onerror = () => rej(rq.error || new Error('photo storage could not be opened.'));
+    rq.onblocked = () => rej(new Error('photo storage is busy — close other tabs of this app and try again.'));
+  });
+}
+function idbDo(mode, fn){
+  return idb().then(db => new Promise((res, rej) => {
+    let tx;
+    try { tx = db.transaction(IDB_STORE, mode); } catch (e) { rej(e); return; }
+    let out; const r = fn(tx.objectStore(IDB_STORE));
+    if (r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out);
+    tx.onerror = () => rej(tx.error || new Error('photo storage error.'));
+    tx.onabort = () => rej(tx.error || new Error('photo storage was interrupted.'));
+  }));
+}
+const idbPut = (id, rec) => idbDo('readwrite', st => st.put(rec, id));
+const idbGet = id => idbDo('readonly', st => st.get(id));
+const idbDel = id => idbDo('readwrite', st => st.delete(id));
+const idbKeys = () => idbDo('readonly', st => st.getAllKeys());
+function photoErrMsg(e){
+  const n = e && e.name;
+  if (n === 'QuotaExceededError' || /quota/i.test(String(e && e.message))) return 'this phone has run out of storage space for the app.';
+  return (e && e.message) ? e.message : 'an unknown storage error happened.';
+}
+function wipePhotos(){
+  photoURLs.forEach(u => URL.revokeObjectURL(u)); photoURLs.clear();
+  try { if (_db) { _db.close(); _db = null; } indexedDB.deleteDatabase(IDB_NAME); } catch (e) {}
+}
+async function cleanOrphanPhotos(){
+  try { const keep = new Set(S.receipts.map(r => r.id)); for (const k of await idbKeys()) if (!keep.has(k)) await idbDel(k); } catch (e) {}
+}
+async function photoURL(id){
+  if (photoURLs.has(id)) return photoURLs.get(id);
+  const rec = await idbGet(id);
+  if (!rec || !rec.data) return null;
+  const u = URL.createObjectURL(new Blob([rec.data], { type: rec.type || 'image/jpeg' }));
+  photoURLs.set(id, u); return u;
+}
+async function hydratePhotos(root){
+  for (const img of root.querySelectorAll('img[data-photo]')) {
+    let u = null;
+    try { u = await photoURL(img.dataset.photo); } catch (e) {}
+    if (!img.isConnected) continue;
+    if (u) img.src = u;
+    else { const d = document.createElement('div'); d.className = img.classList.contains('preview') ? 'nophoto' : ''; d.textContent = 'No photo on this phone'; img.replaceWith(d); }
+  }
+}
+function requestPersist(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
+
+/* --- EXIF capture date (DateTimeOriginal → DateTimeDigitized → DateTime) --- */
+function exifDate(buf){
+  try {
+    const v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o + 4 <= v.byteLength) {
+      const mk = v.getUint16(o);
+      if ((mk & 0xFF00) !== 0xFF00) return null;
+      if (mk === 0xFFDA || mk === 0xFFD9) return null;
+      const len = v.getUint16(o + 2);
+      if (mk === 0xFFE1 && o + 10 < v.byteLength && v.getUint32(o + 4) === 0x45786966) return tiffDate(v, o + 10);
+      o += 2 + len;
+    }
+  } catch (e) {}
+  return null;
+}
+function tiffDate(v, t){
+  const le = v.getUint16(t) === 0x4949;
+  const u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+  const ifd = off => { const tags = {}; const n = u16(t + off); for (let i = 0; i < n; i++) { const e = t + off + 2 + i * 12; tags[u16(e)] = { cnt: u32(e + 4), at: e + 8 }; } return tags; };
+  const str = e => { const p = e.cnt > 4 ? t + u32(e.at) : e.at; let s = ''; for (let i = 0; i < Math.min(e.cnt, 32); i++) { const c = v.getUint8(p + i); if (!c) break; s += String.fromCharCode(c); } return s; };
+  const ifd0 = ifd(u32(t + 4));
+  let d = null;
+  if (ifd0[0x8769]) { const sub = ifd(u32(ifd0[0x8769].at)); if (sub[0x9003]) d = str(sub[0x9003]); else if (sub[0x9004]) d = str(sub[0x9004]); }
+  if (!d && ifd0[0x0132]) d = str(ifd0[0x0132]);
+  const m = /^(\d{4}):(\d{2}):(\d{2})/.exec(d || '');
+  if (!m || m[1] === '0000' || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null;
+  return `${m[1]}-${m[2]}-${m[3]}`;
+}
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function fmtDay(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : esc(s); }
+const monthOf = d => String(d).slice(0, 7);
+
+async function processPhoto(file){
+  let exif = null;
+  try { exif = exifDate(await file.slice(0, 256 * 1024).arrayBuffer()); } catch (e) {}
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That photo couldn\'t be opened. Please try again.')); i.src = src; });
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    if (!w0 || !h0) throw new Error('That photo couldn\'t be read. Please try again.');
+    const scale = Math.min(1, MAX_W / w0, MAX_H / h0);
+    const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', JPEG_Q));
+    c.width = c.height = 0;
+    if (!blob) throw new Error('The photo couldn\'t be prepared — this phone may be low on memory. Please try again.');
+    return { blob, w, h, exifDate: exif };
+  } finally { URL.revokeObjectURL(src); }
+}
+
+function clearPending(){ if (pendingPhoto && pendingPhoto.url) URL.revokeObjectURL(pendingPhoto.url); pendingPhoto = null; }
+
+$('#fileReceipt').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; ui.filePicking = false;
+  if (!f) return;
+  processPhoto(f).then(p => {
+    clearPending(); p.url = URL.createObjectURL(p.blob); pendingPhoto = p; previewSheet();
+  }).catch(err => openSheet('Photo problem', `<p>${esc(err.message)}</p>`, [{ label: 'OK', cls: 'pri' }]));
+});
+$('#fileReceipt').addEventListener('cancel', () => { ui.filePicking = false; });
+
+function previewSheet(){
+  openSheet('Check the photo', `<img class="preview" src="${pendingPhoto.url}" alt="Receipt photo">
+    <p class="tiny muted">Make sure the whole receipt — store, date and total — is readable.</p>`, [
+    { label: 'Cancel', onClick: () => { clearPending(); } },
+    { label: 'Retake', onClick: () => { A.captureReceipt(); } },
+    { label: 'Use photo', cls: 'pri', onClick: () => { receiptForm(null); return false; } }
+  ]);
+}
+
+function lineOpts(month, catId){
+  const items = catId ? getCat(getMonth(month), catId).items : [];
+  return items.map(i => ({ v: i.id, t: i.name })).concat([{ v: '__cat', t: 'Category level — no specific line' }, { v: '__new', t: '+ New line item' }]);
+}
+function receiptForm(r){
+  if (!S.categories.length) { toast('Add a category first (Settings).'); return; }
+  const isNew = !r;
+  const date = r ? r.date : (pendingPhoto.exifDate || todayStr());
+  const catId = r ? (catById(r.catId) ? r.catId : '') : '';
+  const lineVal = r ? (r.level === 'item' ? r.itemId : r.level === 'new' ? '__new' : '__cat') : '__cat';
+  const dateNote = isNew ? (pendingPhoto.exifDate ? 'Filled in from the photo\'s capture date — change it if the receipt shows a different date.' : 'No date found in the photo, so today is filled in — change it to the receipt\'s date if needed.') : '';
+  const form = openSheet(isNew ? 'Save receipt' : 'Edit receipt',
+    (isNew ? `<img class="preview small" src="${pendingPhoto.url}" alt="">` : '') +
+    fMoney('amount', 'Amount (receipt total)', r ? r.amount : null) +
+    `<label class="fld"><span>Receipt date</span><input type="date" name="date" value="${esc(date)}"></label>` +
+    (dateNote ? `<p class="tiny muted" style="margin-top:-4px">${dateNote}</p>` : '') +
+    fSelect('cat', 'Category', catOptions(true, '— Choose a category —'), catId) +
+    `<div id="lineWrap">${fSelect('line', 'Line item', lineOpts(monthOf(date), catId), lineVal)}</div>` +
+    `<div id="newWrap" ${lineVal === '__new' ? '' : 'hidden'}>${fText('newName', 'New line item name', r && r.level === 'new' ? r.itemName : '')}</div>` +
+    fArea('note', 'Note (optional)', r ? r.note : '') +
+    `<p class="tiny muted">Saving a receipt doesn't change any budget numbers — it's a record for your assistant to check.</p>`,
+    [
+      { label: isNew ? 'Back' : 'Cancel', onClick: () => { if (isNew) { previewSheet(); return false; } } },
+      { label: isNew ? 'Save receipt' : 'Save', cls: 'pri', onClick: f => {
+        const d = readReceiptForm(f); if (!d) return false;
+        if (r) { Object.assign(r, d); save(); render(); toast('Receipt updated.'); return true; }
+        saveNewReceipt(d); return false;
+      } }
+    ]);
+  const refreshLines = () => {
+    const keep = form.elements.line.value;
+    const opts = lineOpts(monthOf(form.elements.date.value || date), form.elements.cat.value);
+    $('#lineWrap').innerHTML = fSelect('line', 'Line item', opts, opts.some(o => o.v === keep) ? keep : '__cat');
+    form.elements.line.onchange = () => { $('#newWrap').hidden = form.elements.line.value !== '__new'; };
+    $('#newWrap').hidden = form.elements.line.value !== '__new';
+  };
+  form.elements.cat.onchange = refreshLines;
+  form.elements.date.onchange = refreshLines;
+  form.elements.line.onchange = () => { $('#newWrap').hidden = form.elements.line.value !== '__new'; };
+}
+function readReceiptForm(f){
+  const amount = readMoney(f, 'amount', true);
+  if (amount === undefined || amount === 0) { toast('Enter the receipt total.'); return null; }
+  const date = f.elements.date.value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('Pick the receipt date.'); return null; }
+  const cat = catById(f.elements.cat.value);
+  if (!cat) { toast('Choose a category.'); return null; }
+  const line = f.elements.line.value;
+  let level = 'category', itemId = null, itemName = '';
+  if (line === '__new') {
+    itemName = f.elements.newName.value.trim();
+    if (!itemName) { toast('Name the new line item.'); return null; }
+    level = 'new';
+  } else if (line !== '__cat') {
+    const it = getCat(getMonth(monthOf(date)), cat.id).items.find(i => i.id === line);
+    if (!it) { toast('Choose a line item.'); return null; }
+    level = 'item'; itemId = it.id; itemName = it.name;
+  }
+  return { amount, date, catId: cat.id, catName: cat.name, level, itemId, itemName, note: f.elements.note.value.trim() };
+}
+async function saveNewReceipt(d){
+  const ph = pendingPhoto; if (!ph) return;
+  const id = uid();
+  let stored = false, err = null;
+  try {
+    await idbPut(id, { type: 'image/jpeg', data: await ph.blob.arrayBuffer(), w: ph.w, h: ph.h, savedAt: new Date().toISOString() });
+    stored = true; requestPersist();
+  } catch (e) { err = e; }
+  if (stored) commitReceipt(id, d, true);
+  else {
+    openSheet('Photo not saved', `<p><b>The receipt photo couldn't be stored:</b> ${esc(photoErrMsg(err))}</p>
+      <p>You can save the receipt details without the photo (keep the paper receipt), or cancel, free up space, and photograph it again.</p>`,
+      [{ label: 'Cancel', onClick: () => clearPending() }, { label: 'Save without photo', cls: 'pri', onClick: () => { commitReceipt(id, d, false); return false; } }]);
+  }
+}
+function commitReceipt(id, d, hasPhoto){
+  const r = Object.assign({ id }, d, { hasPhoto, photoDeleted: false, status: 'To send', sentAt: null, createdAt: new Date().toISOString() });
+  S.receipts.push(r);
+  if (!save()) {
+    S.receipts.pop();
+    if (hasPhoto) idbDel(id).catch(() => {});
+    openSheet('Receipt not saved', '<p><b>This phone\'s app storage is full</b>, so the receipt could not be saved. Nothing was recorded — keep the paper receipt.</p>', [{ label: 'OK', cls: 'pri', onClick: () => clearPending() }]);
+    return;
+  }
+  clearPending(); closeSheet(); ui.tab = 'receipts'; render();
+  toast(hasPhoto ? 'Receipt saved.' : 'Receipt saved without photo.');
+}
+
+function rCatName(r){ const c = catById(r.catId); return c ? c.name : (r.catName || 'Unknown category'); }
+function rLineName(r){
+  if (r.level === 'category') return 'Category level';
+  if (r.level === 'new') return r.itemName + ' (new)';
+  const it = getCat(getMonth(monthOf(r.date)), r.catId).items.find(i => i.id === r.itemId);
+  return it ? it.name : r.itemName;
+}
+
+function viewReceipts(){
+  const toSend = S.receipts.filter(r => r.status !== 'Sent').length;
+  let h = `<div class="card"><h2>Receipts</h2>
+    <p class="small muted" style="margin:0 0 8px">Photograph each receipt at the register and tag it. Receipts are evidence for your assistant to check against the budget spreadsheet — saving one doesn't change any budget numbers.</p>
+    <button class="btn gold block big" data-act="captureReceipt">📷 Upload a receipt</button>
+    <button class="btn pri block" data-act="exportReceipts" ${toSend ? '' : 'disabled'}>Export receipts to send (${toSend})</button></div>`;
+  if (!S.receipts.length) return h + '<div class="empty">No receipts yet.</div>';
+  const months = [...new Set(S.receipts.map(r => monthOf(r.date)))].sort().reverse();
+  for (const mk of months) {
+    const list = S.receipts.filter(r => monthOf(r.date) === mk).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+    h += `<div class="card"><div class="row between"><h2 style="margin:0">${esc(monthLabel(mk))}</h2><span class="small muted num">${list.length} · ${money(sum(list, r => r.amount))}</span></div>
+      ${list.map(r => `<div class="rcpt" data-act="openReceipt" data-id="${r.id}">
+        <div class="thumb">${r.hasPhoto ? `<img data-photo="${r.id}" alt="">` : (r.photoDeleted ? 'Photo<br>deleted' : 'No<br>photo')}</div>
+        <div class="grow"><div class="row between"><b class="num">${money(r.amount)}</b><span class="pill ${r.status === 'Sent' ? 'd' : 'q'}">${r.status === 'Sent' ? 'Sent' : 'To send'}</span></div>
+          <div class="small">${fmtDay(r.date)}</div>
+          <div class="tiny muted">${esc(rCatName(r))} / ${esc(rLineName(r))}</div></div></div>`).join('')}</div>`;
+  }
+  return h;
+}
+
+function openReceipt(id){
+  const r = S.receipts.find(x => x.id === id); if (!r) return;
+  const sent = r.status === 'Sent';
+  const actions = [{ label: 'Close' }, { label: 'Edit', onClick: () => { receiptForm(r); return false; } }];
+  if (sent && r.hasPhoto) actions.push({ label: 'Delete photo', cls: 'danger', onClick: () => {
+    confirmSheet('Delete this photo?', 'The photo is removed from this phone. The receipt details stay in the list. This can\'t be undone.', 'Delete photo', true, async () => {
+      try { await idbDel(r.id); } catch (e) { toast('Could not delete the photo: ' + photoErrMsg(e)); return; }
+      const u = photoURLs.get(r.id); if (u) { URL.revokeObjectURL(u); photoURLs.delete(r.id); }
+      r.hasPhoto = false; r.photoDeleted = true; save(); render(); toast('Photo deleted.');
+    });
+    return false;
+  } });
+  actions.push({ label: 'Delete receipt', cls: 'danger', onClick: () => {
+    confirmSheet('Delete this receipt?', 'The receipt and its photo are removed from this phone. This can\'t be undone.', 'Delete receipt', true, async () => {
+      try { await idbDel(r.id); } catch (e) {}
+      const u = photoURLs.get(r.id); if (u) { URL.revokeObjectURL(u); photoURLs.delete(r.id); }
+      S.receipts = S.receipts.filter(x => x.id !== r.id); save(); render();
+    });
+    return false;
+  } });
+  openSheet('Receipt', (r.hasPhoto ? `<img class="preview" data-photo="${r.id}" alt="Receipt photo">` : `<div class="nophoto">${r.photoDeleted ? 'Photo deleted after sending' : 'No photo saved'}</div>`) +
+    `<div style="margin-top:10px">
+      <div class="kv"><span>Amount</span><span class="num">${money(r.amount)}</span></div>
+      <div class="kv"><span>Date</span><span>${fmtDay(r.date)}</span></div>
+      <div class="kv"><span>Budget month</span><span>${esc(monthLabel(monthOf(r.date)))}</span></div>
+      <div class="kv"><span>Category</span><span>${esc(rCatName(r))}</span></div>
+      <div class="kv"><span>Line item</span><span>${esc(rLineName(r))}</span></div>
+      ${r.note ? `<div class="kv"><span>Note</span><span>${esc(r.note)}</span></div>` : ''}
+      <div class="kv"><span>Status</span><span>${sent ? 'Sent' + (r.sentAt ? ' ' + esc(fmtWhen(r.sentAt)) : '') : 'To send'}</span></div></div>`, actions);
+  hydratePhotos($('#sheet'));
+}
+
+function abToB64(buf){ const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+async function buildReceiptExport(){
+  const list = S.receipts.filter(r => r.status !== 'Sent').sort((a, b) => a.date.localeCompare(b.date));
+  const out = [];
+  let missing = 0;
+  for (const r of list) {
+    let photo = null;
+    if (r.hasPhoto) {
+      try { const rec = await idbGet(r.id); if (rec && rec.data) photo = { mimeType: rec.type || 'image/jpeg', width: rec.w, height: rec.h, base64: abToB64(rec.data) }; } catch (e) {}
+      if (!photo) missing++;
+    }
+    out.push({ id: r.id, month: monthOf(r.date), date: r.date, amount: r.amount / 100,
+      category: rCatName(r),
+      lineItem: r.level === 'category' ? null : (r.level === 'new' ? r.itemName : rLineName(r)),
+      lineItemType: r.level === 'item' ? 'existing line item' : r.level === 'new' ? 'new line item (not yet in the budget)' : 'category level — no specific line',
+      note: r.note || '', capturedAt: r.createdAt, photo });
+  }
+  const data = { app: APP_ID, kind: 'receipts', exportedAt: new Date().toISOString(), count: out.length,
+    months: [...new Set(out.map(r => r.month))], receipts: out };
+  const name = `cruz-receipts-${todayStr()}.json`;
+  return { ids: list.map(r => r.id), missing, name, blob: new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }) };
+}
+function askMarkSent(ids){
+  confirmSheet('Mark as Sent?', `Did you send the ${ids.length} receipt${ids.length === 1 ? '' : 's'} in this export to your assistant? Sent receipts stay in the list but are left out of future exports.`, 'Mark as Sent', false, () => {
+    const at = new Date().toISOString();
+    S.receipts.forEach(r => { if (ids.includes(r.id) && r.status !== 'Sent') { r.status = 'Sent'; r.sentAt = at; } });
+    save(); render(); toast('Marked as Sent.');
+  });
+}
+function downloadBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function exportReceiptsFlow(){
+  let ex;
+  try { ex = await buildReceiptExport(); } catch (e) { openSheet('Export failed', `<p>${esc(photoErrMsg(e))}</p>`, [{ label: 'OK', cls: 'pri' }]); return; }
+  if (!ex.ids.length) return;
+  const file = (typeof File === 'function') ? new File([ex.blob], ex.name, { type: 'application/json' }) : null;
+  const canShare = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+  const mb = (ex.blob.size / 1048576).toFixed(1);
+  const actions = [{ label: 'Cancel' }, { label: 'Save file', onClick: () => { downloadBlob(ex.blob, ex.name); setTimeout(() => askMarkSent(ex.ids), 400); return false; } }];
+  if (canShare) actions.push({ label: 'Share…', cls: 'pri', onClick: () => {
+    ui.filePicking = true;
+    navigator.share({ files: [file], title: 'Cruz family receipts' })
+      .then(() => { ui.filePicking = false; askMarkSent(ex.ids); })
+      .catch(err => { ui.filePicking = false; if (err && err.name === 'AbortError') { toast('Not sent.'); closeSheet(); } else { downloadBlob(ex.blob, ex.name); askMarkSent(ex.ids); } });
+    return false;
+  } });
+  openSheet('Receipts export ready', `<p><b>${ex.ids.length}</b> receipt${ex.ids.length === 1 ? '' : 's'} · ${mb} MB · ${esc(ex.name)}</p>
+    ${ex.missing ? `<p class="small over">${ex.missing} photo${ex.missing === 1 ? ' is' : 's are'} not on this phone, so ${ex.missing === 1 ? 'that receipt goes' : 'those receipts go'} without a photo.</p>` : ''}
+    <p class="small muted">${canShare ? 'Share opens your phone\'s share sheet (Messages, Mail, Files…). ' : ''}Save file puts it in your downloads / Files.</p>`, actions);
+}
+
+
+/* =====================================================================
+   CLOUD SYNC (Supabase, REST only — no SDK, no other hosts)
+   - One household row holds the full app state (jsonb) + version stamp.
+   - Local cache (localStorage) stays the working copy: the app opens and
+     works offline, then pulls/pushes when back online.
+   - Concurrent edits: 3-way merge against the last-synced copy. Per item
+     (month category, income list, receipt, radar item…), whichever phone
+     changed it since the last sync wins; if both did, the later push wins.
+   - Plan updates (plan_updates) then spend updates (spend_updates) are
+     claimed atomically by one phone, applied (applyPlanUpdate / the
+     unchanged applySpendUpdate), then pushed.
+   - The household key never appears in this file; the passcode and
+     receipt photos never leave the phone.
+   ===================================================================== */
+const SYNC_KEY = 'cruzFamilyBudget.sync';
+const BASE_KEY = 'cruzFamilyBudget.syncBase';
+const PRESYNC_KEY = 'cruzFamilyBudget.preSync';
+const sync = { busy: false, again: false, status: 'disconnected', err: null, timer: null };
+
+function syncConfigured(){ return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE_URL) && !!SUPABASE_ANON_KEY && !/^YOUR-/.test(SUPABASE_ANON_KEY); }
+function getSync(){ try { const r = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); return r && r.householdId && r.key ? r : null; } catch (e) { return null; } }
+function setSync(o){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(o)); } catch (e) {} }
+function clearSyncKeys(){ try { localStorage.removeItem(SYNC_KEY); localStorage.removeItem(BASE_KEY); } catch (e) {} }
+function getBase(){ try { return JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); } catch (e) { return null; } }
+function setBaseRaw(json){ try { localStorage.setItem(BASE_KEY, json); } catch (e) {} }
+function deviceId(){
+  let d = null; try { d = localStorage.getItem('cruzFamilyBudget.device'); } catch (e) {}
+  if (!d) { d = 'phone-' + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('cruzFamilyBudget.device', d); } catch (e) {} }
+  return d;
+}
+
+function markDirty(){
+  const sc = getSync(); if (!sc) return;
+  sc.dirty = true; sc.rev = (sc.rev || 0) + 1; setSync(sc);
+  clearTimeout(sync.timer); sync.timer = setTimeout(() => runSync(), 1500);
+}
+
+/* ---- status text ---- */
+function whenShort(iso){
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const today = new Date().toDateString() === d.toDateString();
+  return today ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function syncText(){
+  const sc = getSync();
+  if (!syncConfigured()) return 'Cloud sync not set up — data is on this phone only';
+  if (!sc) return 'Not connected to cloud sync — data is on this phone only';
+  if (sync.status === 'syncing') return 'Syncing…';
+  if (sync.status === 'offline') return 'Offline — changes are saved on this phone and will sync' + (sc.lastSyncAt ? ` · last synced ${whenShort(sc.lastSyncAt)}` : '');
+  if (sync.status === 'error') return 'Sync problem: ' + (sync.err || 'unknown') + (sc.lastSyncAt ? ` · last synced ${whenShort(sc.lastSyncAt)}` : '');
+  if (sc.lastSyncAt) return `Synced ${whenShort(sc.lastSyncAt)}` + (sc.dirty ? ' · changes waiting' : '');
+  return 'Connected — waiting for first sync';
+}
+function updateSyncUI(){ const t = syncText(); document.querySelectorAll('.syncline').forEach(el => { el.textContent = t; }); }
+function setStatus(st, err){ sync.status = st; sync.err = err || null; updateSyncUI(); }
+function syncRefusedHTML(){
+  const sc = getSync(); const r = sc && sc.lastRefused;
+  return r ? `<div class="small over" style="flex:1 1 100%">${esc(r.kind || 'A spend update')} sent ${esc(whenShort(r.at))} was refused: ${esc(r.msg)}</div>` : '';
+}
+function planUpdateHTML(){
+  const p = S.lastPlanUpdate; if (!p) return '';
+  const lines = p.changed.concat(p.created.map(x => 'Added ' + x));
+  return `<div class="small" style="flex:1 1 100%"><b>Plan updated from the sheet:</b> ${esc(whenShort(p.at))} · ${esc(monthLabel(p.month))}${p.note ? ` — ${esc(p.note)}` : ''}
+    ${lines.length ? `<ul class="tiny" style="margin:4px 0 0;padding-left:18px">${lines.slice(0, 8).map(l => `<li>${esc(l)}</li>`).join('')}${lines.length > 8 ? `<li>…and ${lines.length - 8} more</li>` : ''}</ul>` : '<span class="tiny muted"> (no amounts changed)</span>'}
+    ${p.notFound.length ? `<div class="tiny over">Not found in the app: ${p.notFound.map(esc).join(', ')}</div>` : ''}</div>`;
+}
+
+/* ---- REST ---- */
+async function api(method, path, body, extra){
+  const sc = getSync();
+  const headers = { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Accept: 'application/json', 'x-household-key': sc ? sc.key : '' };
+  if (/^eyJ/.test(SUPABASE_ANON_KEY)) headers.Authorization = 'Bearer ' + SUPABASE_ANON_KEY;   // legacy anon JWT; publishable keys go in apikey only
+  Object.assign(headers, extra || {});
+  let res;
+  try { res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method, headers, body, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+  catch (e) { const er = new Error('offline'); er.offline = true; throw er; }
+  if (!res.ok) {
+    let msg = ''; try { const j = await res.json(); msg = j.message || j.hint || ''; } catch (e) {}
+    throw new Error(`server answered ${res.status}${msg ? ' — ' + msg : ''}`);
+  }
+  const t = await res.text(); return t ? JSON.parse(t) : null;
+}
+const pullRow = sc => api('GET', `households?id=eq.${sc.householdId}&select=state,version,updated_at`);
+
+/* ---- 3-way merge ---- */
+const jsn = x => JSON.stringify(x === undefined ? null : x);
+const same = (a, b) => jsn(a) === jsn(b);
+const pick3 = (b, l, r) => same(l, b) ? r : l;          // changed locally since last sync → local, else remote
+function mergeKeyed(b, l, r, fn){
+  b = b || {}; l = l || {}; r = r || {}; const out = {};
+  for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) {
+    const hb = k in b, hl = k in l, hr = k in r;
+    if (hl && hr) out[k] = fn ? fn(b[k], l[k], r[k]) : pick3(b[k], l[k], r[k]);
+    else if (hl) { if (hb && same(l[k], b[k])) continue; out[k] = l[k]; }   // deleted remotely & untouched here → stays deleted
+    else { if (hb && same(r[k], b[k])) continue; out[k] = r[k]; }           // deleted here & untouched remotely → stays deleted
+  }
+  return out;
+}
+const byId = a => Object.fromEntries((a || []).map(x => [x.id, x]));
+function mergeList(b, l, r){
+  const m = mergeKeyed(byId(b), byId(l), byId(r)); const seen = new Set(), out = [];
+  for (const x of [...(r || []), ...(l || [])]) if (!seen.has(x.id) && m[x.id]) { seen.add(x.id); out.push(m[x.id]); }
+  return out;
+}
+function mergeMonth(b, l, r){
+  b = b || {};
+  const bal = pick3({ balance: b.balance, update: b.update }, { balance: l.balance, update: l.update }, { balance: r.balance, update: r.update });
+  return { income: pick3(b.income, l.income, r.income), cats: mergeKeyed(b.cats, l.cats, r.cats),
+    review: mergeList(b.review, l.review, r.review), applied: Object.assign({}, r.applied, l.applied),
+    balance: bal.balance === undefined ? null : bal.balance, update: bal.update === undefined ? null : bal.update };
+}
+function newerUpdate(a, b){ if (!a) return b || null; if (!b) return a; return a.at >= b.at ? a : b; }
+function mergeStates(b, l, r){
+  b = b || {};
+  return Object.assign({}, r, {
+    setupDone: !!(l.setupDone || r.setupDone),
+    categories: pick3(b.categories, l.categories, r.categories),
+    settings: pick3(b.settings, l.settings, r.settings),
+    lastUpdate: newerUpdate(l.lastUpdate, r.lastUpdate),
+    lastPlanUpdate: newerUpdate(l.lastPlanUpdate, r.lastPlanUpdate),
+    migrations: Object.assign({}, r.migrations, l.migrations),
+    radar: mergeList(b.radar, l.radar, r.radar),
+    receipts: mergeList(b.receipts, l.receipts, r.receipts),
+    months: mergeKeyed(b.months, l.months, r.months, mergeMonth)
+  });
+}
+
+/* ---- sync cycle ---- */
+function sheetBusy(){ return !$('#sheet').hidden || !!pendingPhoto; }
+async function pullAndMerge(){
+  const sc = getSync();
+  const rows = await pullRow(sc);
+  if (!rows || !rows.length) throw new Error('this phone\'s household code was not accepted');
+  const row = rows[0];
+  const scNow = getSync();                                        // re-read: edits may have happened during the request
+  if (row.version === scNow.baseVersion) return;
+  if (row.state == null) { scNow.baseVersion = row.version; scNow.dirty = true; setSync(scNow); return; }   // empty cloud: our push seeds it
+  const remote = normalizeState(row.state);
+  const merged = scNow.dirty ? normalizeState(mergeStates(getBase(), JSON.parse(JSON.stringify(S)), remote)) : remote;
+  S = merged; writeLocal();
+  setBaseRaw(JSON.stringify(row.state));
+  const sc2 = getSync(); sc2.baseVersion = row.version;
+  sc2.dirty = scNow.dirty && !same(merged, remote);
+  setSync(sc2);
+  render();
+}
+async function pushState(){
+  const sc = getSync(); const sentRev = sc.rev || 0;
+  const snap = JSON.stringify(S);
+  const rows = await api('PATCH', `households?id=eq.${sc.householdId}&version=eq.${sc.baseVersion}&select=version,updated_at`,
+    `{"state":${snap},"updated_by":${JSON.stringify(deviceId())}}`, { Prefer: 'return=representation' });
+  if (!rows || !rows.length) return false;                       // someone else wrote first → pull, merge, retry
+  setBaseRaw(snap);
+  const sc2 = getSync(); sc2.baseVersion = rows[0].version; if ((sc2.rev || 0) === sentRev) sc2.dirty = false; setSync(sc2);
+  return true;
+}
+async function drainInbox(table, applyFn, kind){
+  const sc = getSync();
+  const rows = await api('GET', `${table}?household_id=eq.${sc.householdId}&applied_at=is.null&order=id.asc&select=id,payload,created_at`);
+  const done = [];
+  for (const row of rows || []) {
+    const claimed = await api('PATCH', `${table}?id=eq.${row.id}&applied_at=is.null&select=id`,
+      JSON.stringify({ applied_at: new Date().toISOString(), applied_by: deviceId() }), { Prefer: 'return=representation' });
+    if (!claimed || !claimed.length) continue;                    // the other phone took it
+    let rep = null, err = null;
+    try { rep = applyFn(row.payload); done.push(rep); } catch (e) { err = e; }
+    const result = err ? { error: String(err.message).slice(0, 500) }
+      : (rep && rep.notFound && rep.notFound.length ? { error: 'Applied, but not found in the app: ' + rep.notFound.join(', ').slice(0, 450) } : null);
+    if (err) { const s2 = getSync(); s2.lastRefused = { kind, at: row.created_at, msg: err.message }; setSync(s2); }
+    if (result) { try { await api('PATCH', `${table}?id=eq.${row.id}`, JSON.stringify(result), { Prefer: 'return=minimal' }); } catch (e2) {} }
+  }
+  return done;
+}
+async function applyInbox(){
+  const plans = await drainInbox('plan_updates', applyPlanUpdate, 'A plan update');
+  const spends = await drainInbox('spend_updates', applySpendUpdate, 'A spend update');   // unchanged merge rules + forbidden-field scan
+  if (plans.length || spends.length) {
+    const s3 = getSync(); delete s3.lastRefused; setSync(s3);
+    render();
+    const msgs = [];
+    if (plans.length) msgs.push(`Plan updated from the sheet (${sum(plans, x => x.changed.length + x.created.length)} change${sum(plans, x => x.changed.length + x.created.length) === 1 ? '' : 's'})`);
+    if (spends.length) { const r = spends[spends.length - 1], rev = sum(spends, x => x.review); msgs.push(`Spend update applied (${monthLabel(r.month)})${rev ? ` — ${rev} to review` : ''}`); }
+    toast(msgs.join(' · ') + '.');
+    return true;
+  }
+  return false;
+}
+async function runSync(manual){
+  if (!syncConfigured() || !getSync()) { updateSyncUI(); return; }
+  if (sync.busy) { sync.again = true; return; }
+  if (navigator.onLine === false) { setStatus('offline'); return; }
+  if (sheetBusy()) { clearTimeout(sync.timer); sync.timer = setTimeout(() => runSync(), 4000); return; }   // never swap data under an open form
+  sync.busy = true; setStatus('syncing');
+  try {
+    let applied = false;
+    for (let i = 0; i < 4; i++) {
+      await pullAndMerge();
+      if (i === 0) applied = await applyInbox();
+      if (!getSync().dirty) break;
+      if (await pushState()) break;
+      if (i === 3) throw new Error('kept colliding with the other phone — will retry');
+    }
+    const sc = getSync(); sc.lastSyncAt = new Date().toISOString(); setSync(sc);
+    setStatus('ok');
+    if (manual && !applied) toast('Synced.');
+  } catch (e) {
+    setStatus(e.offline ? 'offline' : 'error', e.offline ? null : e.message);
+  } finally {
+    sync.busy = false;
+    if (sync.again) { sync.again = false; clearTimeout(sync.timer); sync.timer = setTimeout(() => runSync(), 800); }
+  }
+}
+
+/* ---- connecting a phone ---- */
+function parseCode(code){
+  const m = /^cfb1\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([0-9a-f]{32})$/i.exec(String(code || '').trim());
+  return m ? { householdId: m[1].toLowerCase(), key: m[2].toLowerCase() } : null;
+}
+function connectSheet(prefill){
+  if (!syncConfigured()) { toast('Cloud sync isn\'t configured in this copy of the app.'); return; }
+  openSheet('Connect to the family cloud budget',
+    `<p class="small">Paste the household connection code (it starts with <b>cfb1.</b>). You only do this once per phone.</p>
+     <label class="fld"><span>Household connection code</span><input type="text" name="code" value="${esc(prefill || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120"></label>
+     <p class="tiny muted">${S.setupDone ? 'Before connecting, a copy of this phone\'s current budget is kept on the phone, so nothing is lost.' : ''}</p>`,
+    [{ label: 'Cancel' }, { label: 'Connect', cls: 'pri', onClick: f => { doConnect(f.elements.code.value); return false; } }]);
+}
+async function doConnect(code){
+  const c = parseCode(code);
+  if (!c) { toast('That doesn\'t look like a household connection code.'); return; }
+  if (navigator.onLine === false) { toast('You\'re offline — connect when you have a signal.'); return; }
+  setSync({ householdId: c.householdId, key: c.key, baseVersion: -1, dirty: false, rev: 0 });
+  let rows;
+  try { rows = await pullRow(getSync()); }
+  catch (e) { clearSyncKeys(); openSheet('Could not connect', `<p>${esc(e.offline ? 'No connection to the server — check your signal and try again.' : e.message)}</p>`, [{ label: 'OK', cls: 'pri' }]); return; }
+  if (!rows || !rows.length) { clearSyncKeys(); openSheet('Code not accepted', '<p>That household code wasn\'t accepted. Check that it was copied completely.</p>', [{ label: 'OK', cls: 'pri' }]); return; }
+  const row = rows[0];
+  if (S.setupDone) { try { localStorage.setItem(PRESYNC_KEY, JSON.stringify(S)); } catch (e) {} }
+
+  if (row.state == null) {                                      // empty cloud: this phone becomes the starting point
+    if (!S.setupDone) { clearSyncKeys(); openSheet('Cloud budget is empty', '<p>The family cloud budget hasn\'t been started yet. Set it up from the phone that holds your current budget first, then connect this phone.</p>', [{ label: 'OK', cls: 'pri' }]); return; }
+    const m = getMonth(monthKey(new Date())), t = monthTotals(m);
+    openSheet('Start the cloud budget from this phone?',
+      `<p>The family cloud budget is empty. This phone's budget will become the shared starting point for both phones:</p>
+       <div class="kv"><span>Categories</span><span>${S.categories.length}</span></div>
+       <div class="kv"><span>${esc(monthLabel(monthKey(new Date())))} balance</span><span class="num">${money(t.balance)}</span></div>
+       <div class="kv"><span>Receipts / radar items</span><span>${S.receipts.length} / ${S.radar.length}</span></div>
+       <p class="small">Check these match your verified backup before you continue.</p>`,
+      [{ label: 'Cancel', onClick: () => { clearSyncKeys(); updateSyncUI(); } },
+       { label: 'Upload as starting point', cls: 'pri', onClick: () => {
+         const sc = getSync(); sc.baseVersion = row.version; sc.dirty = true; sc.rev = 1; setSync(sc);
+         closeSheet(); runSync(true); render(); return false;
+       } }]);
+    return;
+  }
+  // Cloud already has the budget: land on it, keeping this phone's receipts and radar items that the cloud doesn't have.
+  const remote = normalizeState(row.state);
+  const remoteRc = new Set(remote.receipts.map(r => r.id)), remoteRd = new Set(remote.radar.map(r => r.id));
+  const remap = id => { if (catByIdIn(remote, id)) return id; const lc = catById(id); const rc = lc && remote.categories.find(x => norm(x.name) === norm(lc.name)); return rc ? rc.id : id; };
+  const addRc = S.receipts.filter(r => !remoteRc.has(r.id)).map(r => Object.assign({}, r, { catId: remap(r.catId) }));
+  const addRd = S.radar.filter(r => !remoteRd.has(r.id)).map(r => Object.assign({}, r, { catId: r.catId ? remap(r.catId) : r.catId }));
+  remote.receipts = remote.receipts.concat(addRc);
+  remote.radar = remote.radar.concat(addRd);
+  S = remote; writeLocal();
+  setBaseRaw(JSON.stringify(row.state));
+  const sc = getSync(); sc.baseVersion = row.version; sc.dirty = !!(addRc.length || addRd.length); sc.rev = sc.dirty ? 1 : 0; setSync(sc);
+  ui.setupMode = null; ui.tab = 'budget';
+  closeSheet(); render(); runSync();
+  openSheet('Connected', `<p>This phone now uses the shared family budget.</p>
+    ${addRc.length || addRd.length ? `<p class="small">Kept from this phone and added to the shared budget: <b>${addRc.length}</b> receipt${addRc.length === 1 ? '' : 's'} and <b>${addRd.length}</b> radar item${addRd.length === 1 ? '' : 's'}.</p>` : ''}
+    ${localStorage.getItem(PRESYNC_KEY) ? '<p class="tiny muted">A copy of this phone\'s budget from before connecting is kept in Settings → Cloud sync.</p>' : ''}`, [{ label: 'OK', cls: 'pri' }]);
+}
+function catByIdIn(st, id){ return st.categories.find(c => c.id === id); }
+
+function syncSettingsCard(){
+  if (!syncConfigured()) return `<div class="card"><h2>Cloud sync</h2><p class="small muted" style="margin:0">Cloud sync isn't configured in this copy of the app (Supabase URL and key not filled in).</p></div>`;
+  const sc = getSync();
+  return `<div class="card"><h2>Cloud sync</h2>
+    <p class="small" style="margin:0 0 6px">☁ <span class="syncline">${esc(syncText())}</span></p>
+    ${syncRefusedHTML()}
+    ${sc ? `<div class="row"><button class="btn pri grow" data-act="syncNow">Sync now</button><button class="btn danger grow" data-act="disconnectSync">Disconnect this phone</button></div>`
+         : `<p class="small muted" style="margin:0 0 6px">Connect once with the household connection code. Both phones then share one budget, and Colin's spend updates arrive automatically.</p>
+            <button class="btn pri block" data-act="connectSync">Connect this phone</button>`}
+    ${localStorage.getItem(PRESYNC_KEY) ? `<button class="btn sm" style="margin-top:8px" data-act="downloadPreSync">Download this phone's pre-sync copy</button>` : ''}</div>`;
+}
+
+function onAppReady(){
+  ensureTitheCategory();
+  if (ui.pendingConnect && syncConfigured()) { const c = ui.pendingConnect; ui.pendingConnect = null; if (!getSync()) { connectSheet(c); return; } }
+  runSync();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !ui.locked) runSync(); });
+window.addEventListener('online', () => runSync());
+window.addEventListener('offline', () => { if (getSync()) setStatus('offline'); });
+setInterval(() => { if (document.visibilityState === 'visible' && getSync()) runSync(); }, 120000);
+
+/* =====================================================================
+   PASSCODE LOCK
+   - Stored under its own key (never inside backups). Only a salted
+     PBKDF2-SHA256 hash is kept — never the passcode itself.
+   - No recovery: forgetting it means wiping this phone's app data.
+   ===================================================================== */
+const LOCK_KEY = 'cruzFamilyBudget.lock';
+const PBKDF2_ITER = 210000;
+function getLock(){ try { const r = localStorage.getItem(LOCK_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function setLock(l){ try { if (l) localStorage.setItem(LOCK_KEY, JSON.stringify(l)); else localStorage.removeItem(LOCK_KEY); } catch (e) { toast('Could not save passcode settings.'); } }
+function hasLock(){ const l = getLock(); return !!(l && l.hash); }
+const b64 = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function cryptoOK(){ return !!(window.crypto && crypto.subtle && crypto.getRandomValues); }
+async function derive(code, salt, iter){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256));
+}
+async function makeLock(code){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { v: 1, alg: 'PBKDF2-SHA256', iter: PBKDF2_ITER, salt: b64(salt), hash: await derive(code, salt, PBKDF2_ITER), len: code.length, fails: 0, until: 0 };
+}
+function sameStr(a, b){ if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+/* Returns true / false, and applies a growing wait after repeated wrong tries. */
+async function checkCode(code){
+  const l = getLock(); if (!l || !l.hash) return true;
+  const ok = sameStr(await derive(code, unb64(l.salt), l.iter), l.hash);
+  if (ok) { l.fails = 0; l.until = 0; }
+  else { l.fails = (l.fails || 0) + 1; if (l.fails >= 5) l.until = Date.now() + Math.min(15 * 60, 30 * Math.pow(2, l.fails - 5)) * 1000; }
+  setLock(l);
+  return ok;
+}
+function lockWait(){ const l = getLock(); return l && l.until ? Math.max(0, Math.ceil((l.until - Date.now()) / 1000)) : 0; }
+
+/* ---- keypad overlay ---- */
+let pad = null, padTimer = null;
+function showPad(o){ pad = { o, code: '', err: o.err || '', busy: false, shake: false, wipe: false }; drawPad(); }
+function closeLockOverlay(){ pad = null; clearInterval(padTimer); const el = $('#lock'); el.hidden = true; el.innerHTML = ''; }
+function fmtWait(s){ return s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' sec'; }
+function drawPad(){
+  const el = $('#lock'); el.hidden = false;
+  clearInterval(padTimer);
+  if (!pad) return;
+  if (pad.wipe) { drawWipe(); return; }
+  const o = pad.o;
+  const waitFn = o.waitFn || lockWait;
+  const wait = o.verify ? waitFn() : 0;
+  if (wait) padTimer = setInterval(() => { if (!waitFn()) { pad.err = ''; } drawPad(); }, 1000);
+  const slots = o.autoLen || 6;
+  let dots = '';
+  for (let i = 0; i < slots; i++) dots += `<span class="dot ${i < pad.code.length ? 'on' : ''} ${!o.autoLen && i >= 4 && i >= pad.code.length ? 'opt' : ''}"></span>`;
+  const dis = (wait || pad.busy) ? 'disabled' : '';
+  const keys = [1,2,3,4,5,6,7,8,9].map(n => `<button class="key" data-k="${n}" ${dis}>${n}</button>`).join('') +
+    (o.onCancel ? `<button class="key txt" data-k="cancel">Cancel</button>` : '<span></span>') +
+    `<button class="key" data-k="0" ${dis}>0</button><button class="key txt" data-k="back" ${dis} aria-label="Delete">⌫</button>`;
+  el.innerHTML = `<div class="lk-title">${esc(o.title)}</div><div class="lk-sub">${esc(o.sub || '')}</div>
+    <div class="dots ${pad.shake ? 'shake' : ''}">${dots}</div>
+    <div class="lk-err">${wait ? `Too many wrong tries. Try again in ${fmtWait(wait)}.` : esc(pad.err)}</div>
+    <div class="keys">${keys}</div>
+    ${!o.autoLen ? `<button class="lk-next" data-k="next" ${pad.code.length >= 4 && !pad.busy ? '' : 'disabled'}>${esc(o.nextLabel || 'Next')}</button>` : ''}
+    ${o.forgot ? `<div class="lk-links"><button class="lk-link" data-k="forgot">Forgot passcode?</button></div>` : ''}`;
+  pad.shake = false;
+}
+function drawWipe(){
+  $('#lock').innerHTML = `<div class="wipe"><h3>Erase everything?</h3>
+    <p>There is <b>no way to recover a forgotten passcode</b> — no reset email, no security questions.</p>
+    <p>The only option is to <b>permanently erase all budget data on this phone</b> and start over. If you have a backup file (or the other phone still has the data), you can restore it after setting a new passcode.</p>
+    <p>Type <b>ERASE</b> to confirm:</p><input type="text" id="wipeTxt" autocomplete="off" autocapitalize="characters">
+    <div class="sheet-actions"><button class="btn" data-k="wipeCancel">Cancel</button><button class="btn danger" data-k="wipeGo">Erase all data</button></div></div>`;
+  setTimeout(() => { const i = $('#wipeTxt'); if (i) i.focus(); }, 60);
+}
+async function padSubmit(){
+  if (!pad || pad.busy) return;
+  const o = pad.o, code = pad.code;
+  if (code.length < 4 || code.length > 6) return;
+  pad.busy = true; drawPad();
+  let res;
+  try { res = await o.onDone(code); } catch (e) { res = 'Something went wrong. Please try again.'; }
+  if (!pad || pad.o !== o) return;            // flow moved on
+  pad.busy = false;
+  if (res !== true) { pad.code = ''; pad.err = typeof res === 'string' ? res : ''; pad.shake = true; drawPad(); }
+}
+function padKey(k){
+  if (!pad) return;
+  if (pad.wipe) {
+    if (k === 'wipeCancel') { pad.wipe = false; drawPad(); }
+    else if (k === 'wipeGo') {
+      if (($('#wipeTxt').value || '').trim().toUpperCase() !== 'ERASE') { toast('Type ERASE to confirm.'); return; }
+      wipeAll();
+    }
+    return;
+  }
+  const o = pad.o;
+  if (k === 'cancel') { o.onCancel(); return; }
+  if (k === 'forgot') { pad.wipe = true; drawPad(); return; }
+  if (k === 'next') { padSubmit(); return; }
+  if (pad.busy || (o.verify && (o.waitFn || lockWait)())) return;
+  if (k === 'back') { pad.code = pad.code.slice(0, -1); pad.err = ''; drawPad(); return; }
+  if (/^\d$/.test(k) && pad.code.length < (o.autoLen || 6)) {
+    pad.code += k; pad.err = ''; drawPad();
+    if (o.autoLen && pad.code.length === o.autoLen) padSubmit();
+  }
+}
+$('#lock').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) padKey(b.dataset.k); });
+document.addEventListener('keydown', e => {
+  if (!pad || pad.wipe) return;
+  if (/^\d$/.test(e.key)) padKey(e.key);
+  else if (e.key === 'Backspace') padKey('back');
+  else if (e.key === 'Enter' && !pad.o.autoLen) padKey('next');
+});
+
+/* ---- flows ---- */
+function createFlow(cancelable, onComplete){
+  if (!cryptoOK()) { showPad({ title: 'Passcode unavailable', sub: 'This browser can only secure a passcode when the app is opened over https.', autoLen: 4, onDone: async () => false, onCancel: cancelable ? closeLockOverlay : null }); return; }
+  const cancel = cancelable ? closeLockOverlay : null;
+  showPad({ title: 'Create a passcode', sub: 'Choose 4–6 digits. You\'ll enter it every time the app opens.', onCancel: cancel,
+    onDone: async first => {
+      showPad({ title: 'Confirm passcode', sub: 'Enter the same passcode again.', autoLen: first.length, onCancel: cancel,
+        onDone: async second => {
+          if (second !== first) { createFlow(cancelable, onComplete); pad.err = 'Those didn\'t match. Let\'s try again.'; drawPad(); return true; }
+          setLock(await makeLock(second));
+          onComplete();
+          return true;
+        } });
+      return true;
+    } });
+}
+function verifyFlow(title, sub, onOk){
+  const l = getLock();
+  showPad({ title, sub, autoLen: l.len, verify: true, onCancel: closeLockOverlay,
+    onDone: async c => { if (await checkCode(c)) { onOk(); return true; } return lockWait() ? '' : 'Wrong passcode.'; } });
+}
+function showUnlock(){
+  const l = getLock();
+  showPad({ title: 'Cruz Family Budget', sub: 'Enter passcode', autoLen: l.len, verify: true, forgot: true,
+    onDone: async c => {
+      if (await checkCode(c)) { ui.locked = false; closeLockOverlay(); render(); onAppReady(); return true; }
+      return lockWait() ? '' : 'Wrong passcode.';
+    } });
+}
+function lockNow(){
+  if (!isEnrolled() || !hasLock()) return;
+  if (ui.locked && pad && pad.o.verify && pad.o.forgot) return;   // already on the lock screen
+  ui.locked = true;
+  closeSheet();
+  $('#view').innerHTML = ''; $('#tabs').style.display = 'none';  // wipe the screen before the app-switcher snapshot
+  showUnlock();
+}
+function wipeAll(){
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(LOCK_KEY); } catch (e) {}
+  clearSyncKeys(); try { localStorage.removeItem(PRESYNC_KEY); } catch (e) {}
+  wipePhotos();
+  S = blankState(); ui.tab = 'budget'; ui.setupMode = null; ui.open = new Set(); ui.month = monthKey(new Date());
+  boot();
+}
+
+/* Lock whenever the app goes to the background (except while choosing a file to import). */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (!ui.filePicking) lockNow(); }
+  else ui.filePicking = false;
+});
+window.addEventListener('pageshow', e => { if (e.persisted) lockNow(); });
+['fileBackup'].forEach(id => $('#' + id).addEventListener('cancel', () => { ui.filePicking = false; }));
+
+/* =====================================================================
+   ONE-TIME FAMILY SETUP CODE
+   - Required once per phone, before passcode creation.
+   - Only a salted PBKDF2-SHA256 hash of the code is in this file.
+   - Once accepted, this phone is marked as set up and never asks again
+     (erasing data after a forgotten passcode keeps that mark).
+   ===================================================================== */
+const SETUP_KEY = 'cruzFamilyBudget.setup';
+const SETUP_TRIES_KEY = 'cruzFamilyBudget.setupTries';
+const SETUP_HASH = { alg: 'PBKDF2-SHA256', iter: 210000, salt: 'cqzRxfnB7BJCiWBopJirrg==', hash: '5jNfU4+2QOpATSYXtO4OS8Fst7sbuME5i0yj69r+JfE=' };
+function isEnrolled(){ try { const r = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); return !!(r && r.hash === SETUP_HASH.hash); } catch (e) { return false; } }
+function getTries(){ try { return JSON.parse(localStorage.getItem(SETUP_TRIES_KEY) || 'null') || { fails: 0, until: 0 }; } catch (e) { return { fails: 0, until: 0 }; } }
+function setupWait(){ const t = getTries(); return t.until ? Math.max(0, Math.ceil((t.until - Date.now()) / 1000)) : 0; }
+async function checkSetupCode(code){
+  const ok = sameStr(await derive(code, unb64(SETUP_HASH.salt), SETUP_HASH.iter), SETUP_HASH.hash);
+  const t = getTries();
+  if (ok) { t.fails = 0; t.until = 0; }
+  else { t.fails = (t.fails || 0) + 1; if (t.fails >= 5) t.until = Date.now() + Math.min(15 * 60, 30 * Math.pow(2, t.fails - 5)) * 1000; }
+  try { localStorage.setItem(SETUP_TRIES_KEY, JSON.stringify(t)); } catch (e) {}
+  return ok;
+}
+function setupCodeFlow(){
+  if (!cryptoOK()) { showPad({ title: 'Setup unavailable', sub: 'This browser can only verify the setup code when the app is opened over https.', autoLen: 4, onDone: async () => false }); return; }
+  showPad({ title: 'Family setup code', sub: 'Enter the family setup code to set up the app on this phone. You only need it once.',
+    autoLen: 4, verify: true, waitFn: setupWait,
+    onDone: async c => {
+      if (await checkSetupCode(c)) {
+        try { localStorage.setItem(SETUP_KEY, JSON.stringify({ v: 1, hash: SETUP_HASH.hash, at: new Date().toISOString() })); localStorage.removeItem(SETUP_TRIES_KEY); } catch (e) {}
+        boot(); return true;
+      }
+      return setupWait() ? '' : 'That code isn\'t right.';
+    } });
+}
+
+function boot(){
+  if (!isEnrolled()) { ui.locked = true; render(); setupCodeFlow(); return; }   // nothing else until the setup code is entered
+  const l = getLock();
+  if (l && l.hash) { ui.locked = true; render(); showUnlock(); return; }
+  if (!l) {                                   // first setup (or an install from before the lock existed)
+    ui.locked = true; render();
+    createFlow(false, () => { ui.locked = false; closeLockOverlay(); render(); onAppReady(); });
+    return;
+  }
+  ui.locked = false; render(); onAppReady();  // passcode was deliberately removed in Settings
+}
+
+/* A connection link (…/#connect=CODE) is read once, then removed from the address bar. */
+(function readConnectLink(){
+  const m = /^#connect=([^&]+)/.exec(location.hash || '');
+  if (m) { ui.pendingConnect = decodeURIComponent(m[1]); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+})();
+updateSyncUI();
+boot();
+</script>
+</body>
+</html>
